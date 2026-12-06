@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<!-- Mobile Web App Meta Tags -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f172a">
+<title>Bingo Caller</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; text-align: center; background: #0f172a; color: #f8fafc; margin: 0; padding: 15px; user-select: none; }
+  .header { display: flex; justify-content: space-between; align-items: center; max-width: 600px; margin: 0 auto 10px; }
+  select { background: #1e293b; color: white; border: 1px solid #334155; padding: 8px 12px; border-radius: 8px; font-size: 1rem; }
+  #current { font-size: 4.5rem; font-weight: 800; margin: 10px 0; color: #38bdf8; min-height: 85px; display: flex; align-items: center; justify-content: center; }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-bottom: 15px; flex-wrap: wrap; }
+  button { font-size: 1.1rem; padding: 14px 20px; border: none; border-radius: 12px; cursor: pointer; font-weight: bold; flex: 1; max-width: 160px; }
+  button:active { transform: scale(0.96); }
+  #drawBtn { background: #22c55e; color: #052e16; }
+  #autoBtn { background: #eab308; color: #422006; }
+  #resetBtn { background: #ef4444; color: white; max-width: 100px; }
+  .board { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; max-width: 600px; margin: 0 auto; }
+  .cell { background: #1e293b; padding: 8px 0; border-radius: 6px; font-size: 0.85rem; font-weight: bold; color: #64748b; }
+  .cell.called { background: #38bdf8; color: #0f172a; }
+  @media (max-width: 450px) { .board { grid-template-columns: repeat(5, 1fr); } }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <select id="modeSelect" onchange="init()">
+      <option value="75">75-Ball (B-I-N-G-O)</option>
+      <option value="90">90-Ball (1–90)</option>
+    </select>
+    <span id="counter">0 / 75</span>
+  </div>
+
+  <div id="current">Tap Draw</div>
+
+  <div class="controls">
+    <button id="drawBtn" onclick="drawNumber()">Draw</button>
+    <button id="autoBtn" onclick="toggleAuto()">Auto: Off</button>
+    <button id="resetBtn" onclick="resetGame()">Reset</button>
+  </div>
+
+  <div class="board" id="board"></div>
+
+<script>
+  let pool = [];
+  let maxBalls = 75;
+  let autoInterval = null;
+  const letters = ['B', 'I', 'N', 'G', 'O'];
+
+  // Keep phone screen awake during game
+  if ('wakeLock' in navigator) {
+    navigator.wakeLock.request('screen').catch(() => {});
+  }
+
+  function init() {
+    stopAuto();
+    maxBalls = parseInt(document.getElementById('modeSelect').value);
+    pool = Array.from({length: maxBalls}, (_, i) => i + 1);
+    const board = document.getElementById('board');
+    board.innerHTML = '';
+    for (let i = 1; i <= maxBalls; i++) {
+      board.innerHTML += `<div class="cell" id="cell-${i}">${getLabel(i)}</div>`;
+    }
+    document.getElementById('current').innerText = 'Tap Draw';
+    updateCounter();
+  }
+
+  function getLabel(num) {
+    if (maxBalls === 90) return num.toString();
+    return letters[Math.floor((num - 1) / 15)] + '-' + num;
+  }
+
+  function drawNumber() {
+    if (pool.length === 0) {
+      stopAuto();
+      return alert('All numbers have been called!');
+    }
+    const index = Math.floor(Math.random() * pool.length);
+    const num = pool.splice(index, 1)[0];
+    const label = getLabel(num);
+
+    document.getElementById('current').innerText = label;
+    document.getElementById(`cell-${num}`).classList.add('called');
+    updateCounter();
+
+    // Mobile-friendly voice synthesis
+    window.speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance(label.replace('-', ' '));
+    window.speechSynthesis.speak(speech);
+  }
+
+  function toggleAuto() {
+    if (autoInterval) {
+      stopAuto();
+    } else {
+      drawNumber();
+      autoInterval = setInterval(drawNumber, 4000); // Draws every 4 seconds
+      document.getElementById('autoBtn').innerText = 'Auto: On';
+    }
+  }
+
+  function stopAuto() {
+    clearInterval(autoInterval);
+    autoInterval = null;
+    document.getElementById('autoBtn').innerText = 'Auto: Off';
+  }
+
+  function updateCounter() {
+    const called = maxBalls - pool.length;
+    document.getElementById('counter').innerText = `${called} / ${maxBalls}`;
+  }
+
+  function resetGame() {
+    if (confirm('Start a new game?')) init();
+  }
+
+  init();
+</script>
+</body>
+</html>
