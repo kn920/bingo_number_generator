@@ -1,221 +1,304 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0f172a">
-<title>Number Generator</title>
-<style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  body { 
-    font-family: "Avenir Next", "Montserrat", "Trebuchet MS", -apple-system, BlinkMacSystemFont, sans-serif; 
-    text-align: center; 
-    background: #0f172a; 
-    color: #f8fafc; 
-    margin: 0; 
-    padding: 15px 15px 125px 15px;
-    user-select: none; 
-    font-variant-numeric: tabular-nums;
-  }
-  .header { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-    max-width: 600px; 
-    margin: 0 auto 10px; 
-    gap: 8px;
-  }
-  .range-box { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; color: #94a3b8; font-weight: 700; }
-  input[type="number"] { 
-    font-family: inherit;
-    background: #1e293b; 
-    color: white; 
-    border: 1px solid #334155; 
-    padding: 8px; 
-    border-radius: 8px; 
-    font-size: 1rem; 
-    width: 64px; 
-    text-align: center; 
-    font-weight: 800;
-  }
-  #setBtn { 
-    font-family: inherit;
-    background: #f59e0b; 
-    color: #0f172a; 
-    padding: 8px 14px; 
-    font-size: 0.95rem; 
-    border-radius: 8px; 
-    flex: none;
-    font-weight: 800;
-  }
-  #current { 
-    font-size: clamp(6.5rem, 24vw, 9.5rem); 
-    font-weight: 900; 
-    line-height: 1.05;
-    letter-spacing: -0.03em;
-    margin: 8px 0 12px; 
-    color: #fbbf24; 
-    text-shadow: 0 4px 24px rgba(251, 191, 36, 0.35);
-    min-height: 135px; 
-    display: flex; 
-    align-items: center; 
-    justify-content: center; 
-    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.12s ease;
-  }
-  #current.ready-state {
-    font-size: 4.5rem;
-    letter-spacing: normal;
-  }
-  #current.rolling {
-    color: #fef08a;
-    transform: scale(0.92);
-    text-shadow: 0 0 18px rgba(254, 240, 138, 0.45);
-  }
-  .controls { 
-    display: flex; 
-    gap: 8px; 
-    justify-content: center; 
-    align-items: stretch;
-    max-width: 600px;
-    margin: 0 auto 15px; 
-  }
-  button { 
-    font-family: inherit;
-    font-size: 1.05rem; 
-    padding: 12px 14px; 
-    border: none; 
-    border-radius: 12px; 
-    cursor: pointer; 
-    font-weight: 800; 
-  }
-  button:active { transform: scale(0.96); }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  #drawBtn { background: #22c55e; color: #052e16; flex: 1.2; }
-  
-  .auto-group {
-    display: flex;
-    align-items: center;
-    background: #eab308;
-    border-radius: 12px;
-    padding: 4px 8px 4px 4px;
-    flex: 1.5;
-    justify-content: space-between;
-  }
-  #autoBtn { 
-    background: transparent; 
-    color: #422006; 
-    padding: 8px; 
-    flex: 1;
-    text-align: center;
-  }
-  .auto-group input {
-    width: 46px;
-    padding: 6px 2px;
-    font-size: 0.95rem;
-    background: rgba(255, 255, 255, 0.9);
-    color: #0f172a;
-    border: none;
-    border-radius: 8px;
-  }
-  .auto-group span {
-    color: #422006;
-    font-weight: 800;
-    font-size: 0.85rem;
-    margin-left: 3px;
-  }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0f172a">
+  <title>Number Generator & Display</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: "Avenir Next", "Montserrat", "Trebuchet MS", -apple-system, BlinkMacSystemFont, sans-serif;
+      text-align: center;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 15px 15px 125px 15px;
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+    }
 
-  #resetBtn { background: #ef4444; color: white; flex: 0.8; }
-  
-  .board { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; max-width: 600px; margin: 0 auto; }
-  .cell { 
-    background: #1e293b; 
-    padding: 8px 0; 
-    border-radius: 6px; 
-    font-size: 0.9rem; 
-    font-weight: 800; 
-    color: #64748b; 
-    transition: background 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease;
-  }
-  .cell.called { 
-    background: linear-gradient(145deg, #fbbf24, #d97706); 
-    color: #0f172a; 
-    box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
-  }
-  
-  /* Active Jumping Light Style */
-  .cell.highlight { 
-    background: #fef9c3; 
-    color: #0f172a; 
-    transform: scale(1.18); 
-    box-shadow: 0 0 16px #fde047, 0 0 4px #ffffff; 
-    z-index: 2; 
-  }
-  @media (max-width: 450px) { .board { grid-template-columns: repeat(6, 1fr); } }
+    /* Mode Switcher Tabs */
+    .mode-tabs {
+      display: flex;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 4px;
+      max-width: 600px;
+      margin: 0 auto 14px;
+      gap: 4px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      border-radius: 9px;
+      background: transparent;
+      color: #94a3b8;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .tab-btn.active {
+      background: #334155;
+      color: #fbbf24;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
 
-  /* Bottom Fixed History Panel */
-  .history-panel {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    background: #1e293b;
-    border-top: 1px solid #334155;
-    padding: 10px 15px 15px;
-    box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.4);
-    z-index: 100;
-  }
-  .history-title {
-    font-size: 0.75rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: #94a3b8;
-    margin-bottom: 8px;
-    text-align: left;
-    max-width: 600px;
-    margin-left: auto;
-    margin-right: auto;
-  }
-  .history-balls {
-    display: flex;
-    gap: 10px;
-    overflow-x: auto;
-    max-width: 600px;
-    margin: 0 auto;
-    padding-bottom: 4px;
-    scrollbar-width: none;
-  }
-  .history-balls::-webkit-scrollbar { display: none; }
-  
-  .ball {
-    flex: 0 0 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cbd5e1 65%, #64748b 100%);
-    color: #0f172a;
-    font-weight: 900;
-    font-size: 1.15rem;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.4);
-    animation: popIn 0.25s ease-out;
-  }
-  .ball:first-child {
-    background: radial-gradient(circle at 30% 30%, #fef08a 0%, #f59e0b 70%, #b45309 100%);
-    color: #0f172a;
-    border: 2px solid #fef9c3;
-  }
-  @keyframes popIn {
-    0% { transform: scale(0.4); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
-  }
-</style>
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      max-width: 600px;
+      margin: 0 auto 10px;
+      gap: 8px;
+    }
+    .range-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.95rem;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+    input[type="number"] {
+      font-family: inherit;
+      background: #1e293b;
+      color: white;
+      border: 1px solid #334155;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 1rem;
+      width: 64px;
+      text-align: center;
+      font-weight: 800;
+    }
+    #setBtn {
+      font-family: inherit;
+      background: #f59e0b;
+      color: #0f172a;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      border-radius: 8px;
+      flex: none;
+      font-weight: 800;
+    }
+    #current {
+      font-size: clamp(6.5rem, 24vw, 9.5rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin: 8px 0 12px;
+      color: #fbbf24;
+      text-shadow: 0 4px 24px rgba(251, 191, 36, 0.35);
+      min-height: 135px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.12s ease;
+    }
+    #current.ready-state {
+      font-size: 4.5rem;
+      letter-spacing: normal;
+    }
+    #current.rolling {
+      color: #fef08a;
+      transform: scale(0.92);
+      text-shadow: 0 0 18px rgba(254, 240, 138, 0.45);
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: stretch;
+      max-width: 600px;
+      margin: 0 auto 15px;
+    }
+    button {
+      font-family: inherit;
+      font-size: 1.05rem;
+      padding: 12px 14px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    button:active { transform: scale(0.96); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #drawBtn { background: #22c55e; color: #052e16; flex: 1.2; }
+    .auto-group {
+      display: flex;
+      align-items: center;
+      background: #eab308;
+      border-radius: 12px;
+      padding: 4px 8px 4px 4px;
+      flex: 1.5;
+      justify-content: space-between;
+    }
+    #autoBtn { background: transparent; color: #422006; padding: 8px; flex: 1; text-align: center; }
+    .auto-group input {
+      width: 46px;
+      padding: 6px 2px;
+      font-size: 0.95rem;
+      background: rgba(255, 255, 255, 0.9);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+    }
+    .auto-group span { color: #422006; font-weight: 800; font-size: 0.85rem; margin-left: 3px; }
+    #resetBtn { background: #ef4444; color: white; flex: 0.8; }
+
+    /* Manual Mode Specific Adjustments */
+    .manual-hint {
+      display: none;
+      flex: 1.8;
+      align-items: center;
+      justify-content: center;
+      background: #1e293b;
+      border: 1px dashed #334155;
+      border-radius: 12px;
+      color: #94a3b8;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 0 10px;
+    }
+    body.manual-mode #drawBtn,
+    body.manual-mode .auto-group {
+      display: none;
+    }
+    body.manual-mode .manual-hint {
+      display: flex;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 5px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .cell {
+      background: #1e293b;
+      padding: 8px 0;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #64748b;
+      border: 1px solid transparent;
+      transition: background 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease, color 0.1s ease;
+    }
+    /* Interactive styling when in Number Display mode */
+    body.manual-mode .cell:not(.called) {
+      cursor: pointer;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+    body.manual-mode .cell:not(.called):hover {
+      background: #334155;
+      color: #ffffff;
+    }
+    body.manual-mode .cell:not(.called):active {
+      transform: scale(0.92);
+      background: #475569;
+    }
+
+    .cell.called {
+      background: linear-gradient(145deg, #fbbf24, #d97706);
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+      border: 1px solid transparent;
+    }
+    /* Latest called tile in manual mode can be clicked again to undo */
+    body.manual-mode .cell.latest-called {
+      cursor: pointer;
+      border: 2px solid #fef9c3;
+      box-shadow: 0 0 10px rgba(254, 240, 138, 0.5);
+    }
+    body.manual-mode .cell.latest-called:active {
+      transform: scale(0.92);
+    }
+
+    /* Active Jumping Light Style */
+    .cell.highlight {
+      background: #fef9c3;
+      color: #0f172a;
+      transform: scale(1.18);
+      box-shadow: 0 0 16px #fde047, 0 0 4px #ffffff;
+      z-index: 2;
+    }
+    @media (max-width: 450px) {
+      .board { grid-template-columns: repeat(6, 1fr); }
+    }
+
+    /* Bottom Fixed History Panel */
+    .history-panel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1e293b;
+      border-top: 1px solid #334155;
+      padding: 10px 15px 15px;
+      box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.4);
+      z-index: 100;
+    }
+    .history-title {
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+      margin-bottom: 8px;
+      text-align: left;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .history-balls {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      max-width: 600px;
+      margin: 0 auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .history-balls::-webkit-scrollbar { display: none; }
+    .ball {
+      flex: 0 0 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cbd5e1 65%, #64748b 100%);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.4);
+      animation: popIn 0.25s ease-out;
+    }
+    .ball:first-child {
+      background: radial-gradient(circle at 30% 30%, #fef08a 0%, #f59e0b 70%, #b45309 100%);
+      color: #0f172a;
+      border: 2px solid #fef9c3;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+  </style>
 </head>
 <body>
+
+  <!-- Mode Switcher Tabs -->
+  <div class="mode-tabs">
+    <button id="tabGenerator" class="tab-btn active" onclick="switchMode('generator')">Random Generator</button>
+    <button id="tabManual" class="tab-btn" onclick="switchMode('manual')">Number Display</button>
+  </div>
 
   <div class="header">
     <div class="range-box">
@@ -236,6 +319,7 @@
       <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
       <span>s</span>
     </div>
+    <div class="manual-hint">Tap a number to display</div>
     <button id="resetBtn" onclick="resetGame()">Reset</button>
   </div>
 
@@ -246,190 +330,272 @@
     <div class="history-balls" id="historyBalls"></div>
   </div>
 
-<script>
-  let pool = [];
-  let minNum = 1;
-  let maxNum = 75;
-  let totalNumbers = 75;
-  let autoInterval = null;
-  let isAnimating = false;
-  let animTimeout = null;
+  <script>
+    let pool = [];
+    let calledHistory = [];
+    let minNum = 1;
+    let maxNum = 75;
+    let totalNumbers = 75;
+    let autoInterval = null;
+    let isAnimating = false;
+    let animTimeout = null;
+    let currentMode = 'generator'; // 'generator' or 'manual'
 
-  if ('wakeLock' in navigator) {
-    navigator.wakeLock.request('screen').catch(() => {});
-  }
-
-  function applyRange() {
-    const minVal = parseInt(document.getElementById('minInput').value);
-    const maxVal = parseInt(document.getElementById('maxInput').value);
-
-    if (isNaN(minVal) || isNaN(maxVal) || minVal >= maxVal) {
-      return alert('Please enter a valid range where the first number is smaller than the second.');
-    }
-    if (maxVal - minVal > 500) {
-      return alert('Please keep the range under 500 numbers for smooth performance.');
+    if ('wakeLock' in navigator) {
+      navigator.wakeLock.request('screen').catch(() => {});
     }
 
-    minNum = minVal;
-    maxNum = maxVal;
-    init();
-  }
+    function switchMode(mode) {
+      if (currentMode === mode) return;
+      currentMode = mode;
 
-  function init() {
-    stopAuto();
-    clearTimeout(animTimeout);
-    isAnimating = false;
-    document.getElementById('drawBtn').disabled = false;
-
-    totalNumbers = (maxNum - minNum) + 1;
-    pool = Array.from({length: totalNumbers}, (_, i) => minNum + i);
-    
-    const board = document.getElementById('board');
-    board.innerHTML = '';
-    for (let i = minNum; i <= maxNum; i++) {
-      board.innerHTML += `<div class="cell" id="cell-${i}">${i}</div>`;
-    }
-
-    document.getElementById('historyBalls').innerHTML = '';
-    const currentEl = document.getElementById('current');
-    currentEl.classList.remove('rolling');
-    currentEl.classList.add('ready-state');
-    currentEl.innerText = 'Ready';
-    updateCounter();
-  }
-
-  function drawNumber() {
-    if (isAnimating) return;
-
-    if (pool.length === 0) {
       stopAuto();
-      return alert('All numbers in this range have been called!');
+      clearTimeout(animTimeout);
+      isAnimating = false;
+      document.getElementById('drawBtn').disabled = false;
+      document.getElementById('current').classList.remove('rolling');
+
+      document.getElementById('tabGenerator').classList.toggle('active', mode === 'generator');
+      document.getElementById('tabManual').classList.toggle('active', mode === 'manual');
+      document.body.classList.toggle('manual-mode', mode === 'manual');
     }
 
-    const winIndex = Math.floor(Math.random() * pool.length);
-    const winningNum = pool[winIndex];
+    function applyRange() {
+      const minVal = parseInt(document.getElementById('minInput').value);
+      const maxVal = parseInt(document.getElementById('maxInput').value);
 
-    if (pool.length === 1) {
-      pool.splice(winIndex, 1);
-      finalizeDraw(winningNum);
-      return;
+      if (isNaN(minVal) || isNaN(maxVal) || minVal >= maxVal) {
+        return alert('Please enter a valid range where the first number is smaller than the second.');
+      }
+      if (maxVal - minVal > 500) {
+        return alert('Please keep the range under 500 numbers for smooth performance.');
+      }
+      minNum = minVal;
+      maxNum = maxVal;
+      init();
     }
 
-    isAnimating = true;
-    document.getElementById('drawBtn').disabled = true;
-    const currentEl = document.getElementById('current');
-    currentEl.classList.remove('ready-state');
-    currentEl.classList.add('rolling');
+    function init() {
+      stopAuto();
+      clearTimeout(animTimeout);
+      isAnimating = false;
+      document.getElementById('drawBtn').disabled = false;
 
-    // Smooth, noticeable deceleration curve: starts fast (~35ms) and gradually slows down to ~420ms
-    const totalJumps = Math.min(22, Math.max(10, pool.length * 2));
-    let jumpCount = 0;
-    let lastHighlighted = null;
+      totalNumbers = (maxNum - minNum) + 1;
+      pool = Array.from({length: totalNumbers}, (_, i) => minNum + i);
+      calledHistory = [];
 
-    function stepAnimation() {
-      if (lastHighlighted !== null) {
-        const prevCell = document.getElementById(`cell-${lastHighlighted}`);
-        if (prevCell) prevCell.classList.remove('highlight');
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+      for (let i = minNum; i <= maxNum; i++) {
+        board.innerHTML += `<div class="cell" id="cell-${i}" onclick="handleCellClick(${i})">${i}</div>`;
       }
 
-      if (jumpCount < totalJumps) {
-        let candidate;
-        // Ensure the final fake jump before landing isn't the winning number itself so the last stop feels earned
-        do {
-          candidate = pool[Math.floor(Math.random() * pool.length)];
-        } while (
-          (candidate === lastHighlighted && pool.length > 1) ||
-          (jumpCount === totalJumps - 1 && candidate === winningNum && pool.length > 2)
-        );
+      document.getElementById('historyBalls').innerHTML = '';
 
-        lastHighlighted = candidate;
-        document.getElementById(`cell-${candidate}`).classList.add('highlight');
-        currentEl.innerText = candidate;
+      const currentEl = document.getElementById('current');
+      currentEl.classList.remove('rolling');
+      currentEl.classList.add('ready-state');
+      currentEl.innerText = 'Ready';
 
-        jumpCount++;
-        const progress = jumpCount / totalJumps;
-        // Progressive ease-out deceleration: rapid ticks early, dramatic slow ticks on the final few jumps
-        const delay = Math.round(35 + Math.pow(progress, 3) * 385);
-        animTimeout = setTimeout(stepAnimation, delay);
+      updateCounter();
+    }
+
+    function updateLatestCellHighlight() {
+      document.querySelectorAll('.cell.latest-called').forEach(el => {
+        el.classList.remove('latest-called');
+      });
+      if (calledHistory.length > 0) {
+        const latestNum = calledHistory[0];
+        const latestCell = document.getElementById(`cell-${latestNum}`);
+        if (latestCell) latestCell.classList.add('latest-called');
+      }
+    }
+
+    function handleCellClick(num) {
+      if (currentMode !== 'manual') return;
+
+      // Undo selection if the user clicks the latest called number again
+      if (calledHistory.length > 0 && calledHistory[0] === num) {
+        undoLatestSelection();
+        return;
+      }
+
+      const poolIndex = pool.indexOf(num);
+      // Ignore if number was already called earlier
+      if (poolIndex === -1) return;
+
+      pool.splice(poolIndex, 1);
+      finalizeDraw(num);
+    }
+
+    function undoLatestSelection() {
+      if (calledHistory.length === 0) return;
+
+      const undoneNum = calledHistory.shift();
+      pool.push(undoneNum);
+
+      // Revert cell styling
+      const cell = document.getElementById(`cell-${undoneNum}`);
+      if (cell) {
+        cell.classList.remove('called', 'latest-called');
+      }
+
+      // Remove latest ball from history panel
+      const historyContainer = document.getElementById('historyBalls');
+      if (historyContainer.firstElementChild) {
+        historyContainer.firstElementChild.remove();
+      }
+
+      // Update giant current display to previous number or Ready state
+      const currentEl = document.getElementById('current');
+      if (calledHistory.length > 0) {
+        currentEl.classList.remove('ready-state');
+        currentEl.innerText = calledHistory[0];
       } else {
+        currentEl.classList.add('ready-state');
+        currentEl.innerText = 'Ready';
+      }
+
+      window.speechSynthesis.cancel();
+      updateLatestCellHighlight();
+      updateCounter();
+    }
+
+    function drawNumber() {
+      if (currentMode !== 'generator' || isAnimating) return;
+
+      if (pool.length === 0) {
+        stopAuto();
+        return alert('All numbers in this range have been called!');
+      }
+
+      const winIndex = Math.floor(Math.random() * pool.length);
+      const winningNum = pool[winIndex];
+
+      if (pool.length === 1) {
         pool.splice(winIndex, 1);
-        currentEl.classList.remove('rolling');
         finalizeDraw(winningNum);
-        isAnimating = false;
-        document.getElementById('drawBtn').disabled = false;
+        return;
+      }
+
+      isAnimating = true;
+      document.getElementById('drawBtn').disabled = true;
+
+      const currentEl = document.getElementById('current');
+      currentEl.classList.remove('ready-state');
+      currentEl.classList.add('rolling');
+
+      const totalJumps = Math.min(22, Math.max(10, pool.length * 2));
+      let jumpCount = 0;
+      let lastHighlighted = null;
+
+      function stepAnimation() {
+        if (lastHighlighted !== null) {
+          const prevCell = document.getElementById(`cell-${lastHighlighted}`);
+          if (prevCell) prevCell.classList.remove('highlight');
+        }
+
+        if (jumpCount < totalJumps) {
+          let candidate;
+          do {
+            candidate = pool[Math.floor(Math.random() * pool.length)];
+          } while (
+            (candidate === lastHighlighted && pool.length > 1) ||
+            (jumpCount === totalJumps - 1 && candidate === winningNum && pool.length > 2)
+          );
+
+          lastHighlighted = candidate;
+          document.getElementById(`cell-${candidate}`).classList.add('highlight');
+          currentEl.innerText = candidate;
+
+          jumpCount++;
+          const progress = jumpCount / totalJumps;
+          const delay = Math.round(35 + Math.pow(progress, 3) * 385);
+          animTimeout = setTimeout(stepAnimation, delay);
+        } else {
+          pool.splice(winIndex, 1);
+          currentEl.classList.remove('rolling');
+          finalizeDraw(winningNum);
+          isAnimating = false;
+          document.getElementById('drawBtn').disabled = false;
+        }
+      }
+
+      stepAnimation();
+    }
+
+    function finalizeDraw(num) {
+      calledHistory.unshift(num);
+
+      const currentEl = document.getElementById('current');
+      currentEl.classList.remove('ready-state');
+      currentEl.innerText = num;
+
+      const cell = document.getElementById(`cell-${num}`);
+      cell.classList.remove('highlight');
+      cell.classList.add('called');
+
+      updateLatestCellHighlight();
+      addBallToHistory(num);
+      updateCounter();
+
+      window.speechSynthesis.cancel();
+      const speech = new SpeechSynthesisUtterance(num.toString());
+      window.speechSynthesis.speak(speech);
+    }
+
+    function addBallToHistory(num) {
+      const historyContainer = document.getElementById('historyBalls');
+      const ball = document.createElement('div');
+      ball.className = 'ball';
+      ball.innerText = num;
+      historyContainer.prepend(ball);
+      historyContainer.scrollLeft = 0;
+    }
+
+    function getIntervalMs() {
+      let sec = parseFloat(document.getElementById('intervalInput').value);
+      if (isNaN(sec) || sec < 3) {
+        sec = 3;
+        document.getElementById('intervalInput').value = 3;
+      }
+      return sec * 1000;
+    }
+
+    function toggleAuto() {
+      if (autoInterval) {
+        stopAuto();
+      } else {
+        drawNumber();
+        autoInterval = setInterval(drawNumber, getIntervalMs());
+        document.getElementById('autoBtn').innerText = 'Auto: On';
       }
     }
 
-    stepAnimation();
-  }
-
-  function finalizeDraw(num) {
-    const currentEl = document.getElementById('current');
-    currentEl.classList.remove('ready-state');
-    currentEl.innerText = num;
-    const cell = document.getElementById(`cell-${num}`);
-    cell.classList.remove('highlight');
-    cell.classList.add('called');
-    
-    addBallToHistory(num);
-    updateCounter();
-
-    window.speechSynthesis.cancel();
-    const speech = new SpeechSynthesisUtterance(num.toString());
-    window.speechSynthesis.speak(speech);
-  }
-
-  function addBallToHistory(num) {
-    const historyContainer = document.getElementById('historyBalls');
-    const ball = document.createElement('div');
-    ball.className = 'ball';
-    ball.innerText = num;
-    historyContainer.prepend(ball);
-    historyContainer.scrollLeft = 0;
-  }
-
-  function getIntervalMs() {
-    let sec = parseFloat(document.getElementById('intervalInput').value);
-    if (isNaN(sec) || sec < 3) {
-      sec = 3;
-      document.getElementById('intervalInput').value = 3;
+    function updateAutoSpeed() {
+      if (autoInterval) {
+        clearInterval(autoInterval);
+        autoInterval = setInterval(drawNumber, getIntervalMs());
+      }
     }
-    return sec * 1000;
-  }
 
-  function toggleAuto() {
-    if (autoInterval) {
-      stopAuto();
-    } else {
-      drawNumber();
-      autoInterval = setInterval(drawNumber, getIntervalMs());
-      document.getElementById('autoBtn').innerText = 'Auto: On';
-    }
-  }
-
-  function updateAutoSpeed() {
-    if (autoInterval) {
+    function stopAuto() {
       clearInterval(autoInterval);
-      autoInterval = setInterval(drawNumber, getIntervalMs());
+      autoInterval = null;
+      document.getElementById('autoBtn').innerText = 'Auto: Off';
     }
-  }
 
-  function stopAuto() {
-    clearInterval(autoInterval);
-    autoInterval = null;
-    document.getElementById('autoBtn').innerText = 'Auto: Off';
-  }
+    function updateCounter() {
+      const called = totalNumbers - pool.length;
+      document.getElementById('counter').innerText = `${called} / ${totalNumbers}`;
+    }
 
-  function updateCounter() {
-    const called = totalNumbers - pool.length;
-    document.getElementById('counter').innerText = `${called} / ${totalNumbers}`;
-  }
+    function resetGame() {
+      if (confirm('Reset the board and clear history?')) init();
+    }
 
-  function resetGame() {
-    if (confirm('Reset the board and clear history?')) init();
-  }
-
-  init();
-</script>
+    init();
+  </script>
 </body>
 </html>
