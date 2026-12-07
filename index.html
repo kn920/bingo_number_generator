@@ -12,6 +12,7 @@
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       overflow-x: hidden;
+      width: 100%;
     }
     body {
       font-family: "Avenir Next", "Montserrat", "Trebuchet MS", -apple-system, BlinkMacSystemFont, sans-serif;
@@ -32,7 +33,7 @@
       border-radius: 12px;
       padding: 4px;
       max-width: 600px;
-      margin: 0 auto 14px;
+      margin: 0 auto 12px;
       gap: 4px;
     }
     .tab-btn {
@@ -55,6 +56,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       max-width: 600px;
       margin: 0 auto 10px;
       gap: 8px;
@@ -72,10 +74,10 @@
       background: #1e293b;
       color: white;
       border: 1px solid #334155;
-      padding: 8px;
+      padding: 7px;
       border-radius: 8px;
-      font-size: 1rem;
-      width: 64px;
+      font-size: 0.95rem;
+      width: 60px;
       text-align: center;
       font-weight: 800;
     }
@@ -83,12 +85,46 @@
       font-family: inherit;
       background: #f59e0b;
       color: #0f172a;
-      padding: 8px 14px;
-      font-size: 0.95rem;
+      padding: 7px 12px;
+      font-size: 0.9rem;
       border-radius: 8px;
       flex: none;
       font-weight: 800;
     }
+
+    /* Audio & Counter Bar */
+    .status-audio-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+    }
+    .audio-btn {
+      font-family: inherit;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .audio-btn.muted {
+      background: #0f172a;
+      color: #64748b;
+      border-color: #1e293b;
+    }
+    #counter {
+      font-weight: 800;
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      margin-left: 4px;
+    }
+
     #current {
       font-size: clamp(6.5rem, 24vw, 9.5rem);
       font-weight: 900;
@@ -101,6 +137,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      transform-origin: center center;
+      will-change: transform;
       transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.12s ease;
     }
     #current.ready-state {
@@ -112,28 +150,33 @@
       transform: scale(0.92);
       text-shadow: 0 0 18px rgba(254, 240, 138, 0.45);
     }
-    #current.pop-bounce {
-      animation: drawBounce 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
+
+    /* Pop-and-Bounce Reveal Animation */
     @keyframes drawBounce {
       0% {
         transform: scale(0.82);
-        color: #fef9c3;
-        text-shadow: 0 0 32px rgba(254, 249, 195, 0.85);
-      }
-      42% {
-        transform: scale(1.22);
         color: #fef08a;
-        text-shadow: 0 8px 36px rgba(251, 191, 36, 0.75);
+      }
+      45% {
+        transform: scale(1.22);
+        color: #ffffff;
+        text-shadow: 0 0 36px rgba(251, 191, 36, 0.85), 0 0 12px rgba(255, 255, 255, 0.6);
       }
       72% {
         transform: scale(0.95);
+        color: #fbbf24;
+      }
+      88% {
+        transform: scale(1.04);
       }
       100% {
         transform: scale(1);
         color: #fbbf24;
         text-shadow: 0 4px 24px rgba(251, 191, 36, 0.35);
       }
+    }
+    #current.pop-bounce {
+      animation: drawBounce 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .controls {
@@ -188,9 +231,9 @@
       border: 1px dashed #334155;
       border-radius: 12px;
       color: #94a3b8;
-      font-size: 0.86rem;
+      font-size: 0.88rem;
       font-weight: 700;
-      padding: 0 10px;
+      padding: 0 12px;
     }
     body.manual-mode #drawBtn,
     body.manual-mode .auto-group {
@@ -239,11 +282,11 @@
       border-color: transparent;
     }
 
-    /* Highlight latest called cell in manual mode so user knows it can be undone */
+    /* Highlight latest called cell in Manual Display mode so user knows it can be undone */
     body.manual-mode .cell.latest-called {
       cursor: pointer;
-      border-color: #fef9c3;
-      box-shadow: 0 0 10px rgba(254, 240, 138, 0.65);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 12px rgba(254, 240, 138, 0.75);
     }
     body.manual-mode .cell.latest-called:active {
       transform: scale(0.92);
@@ -293,7 +336,7 @@
       overflow-y: hidden;
       max-width: 600px;
       margin: 0 auto;
-      padding: 2px 0 4px;
+      padding: 2px 2px 4px;
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
@@ -342,7 +385,12 @@
       <input type="number" id="maxInput" value="75" min="1" max="999">
       <button id="setBtn" onclick="applyRange()">Set</button>
     </div>
-    <span id="counter" style="font-weight: 800; color: #cbd5e1;">0 / 75</span>
+
+    <div class="status-audio-bar">
+      <button id="sfxToggleBtn" class="audio-btn" onclick="toggleSfx()" title="Toggle Sound Effects">SFX: On</button>
+      <button id="voiceToggleBtn" class="audio-btn muted" onclick="toggleVoice()" title="Toggle Voice Announcements">Voice: Off</button>
+      <span id="counter">0 / 75</span>
+    </div>
   </div>
 
   <div id="current" class="ready-state">Ready</div>
@@ -354,7 +402,7 @@
       <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
       <span>s</span>
     </div>
-    <div class="manual-hint">Tap number to display • Tap latest again to undo</div>
+    <div class="manual-hint">Tap a number to display</div>
     <button id="resetBtn" onclick="resetGame()">Reset</button>
   </div>
 
@@ -376,6 +424,113 @@
     let animTimeout = null;
     let currentMode = 'generator'; // 'generator' or 'manual'
 
+    // Independent Audio States
+    let sfxEnabled = true;
+    let voiceEnabled = false;
+
+    // Web Audio API Sound Synthesizer
+    let audioCtx = null;
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTickSound() {
+      if (!sfxEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
+      gain.gain.setValueAtTime(0.06, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    }
+
+    function playChimeSound() {
+      if (!sfxEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      // Subtle two-note harmonic pop/chime synced with the bounce peak
+      const notes = [587.33, 880]; // D5 -> A5
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const startTime = now + idx * 0.065;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.16, startTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.36);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.38);
+      });
+    }
+
+    function playUndoSound() {
+      if (!sfxEnabled) return;
+      const ctx = getAudioContext();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.14);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    }
+
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      const btn = document.getElementById('sfxToggleBtn');
+      btn.innerText = sfxEnabled ? 'SFX: On' : 'SFX: Off';
+      btn.classList.toggle('muted', !sfxEnabled);
+      if (sfxEnabled) playTickSound();
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById('voiceToggleBtn');
+      btn.innerText = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+      btn.classList.toggle('muted', !voiceEnabled);
+      if (!voiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
+    function speakNumber(num) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const speech = new SpeechSynthesisUtterance(num.toString());
+      speech.lang = 'en-US';
+      window.speechSynthesis.speak(speech);
+    }
+
     if ('wakeLock' in navigator) {
       navigator.wakeLock.request('screen').catch(() => {});
     }
@@ -384,17 +539,16 @@
       if (currentMode === mode) return;
       currentMode = mode;
 
-      // Stop any active auto-draw or rolling animation when switching tabs
       stopAuto();
       clearTimeout(animTimeout);
       isAnimating = false;
       document.getElementById('drawBtn').disabled = false;
       document.getElementById('current').classList.remove('rolling');
 
-      // Update Tab UI and Body Class
       document.getElementById('tabGenerator').classList.toggle('active', mode === 'generator');
       document.getElementById('tabManual').classList.toggle('active', mode === 'manual');
       document.body.classList.toggle('manual-mode', mode === 'manual');
+      updateLatestBoardHighlight();
     }
 
     function applyRange() {
@@ -438,58 +592,44 @@
       updateCounter();
     }
 
-    function updateLatestCellHighlight() {
-      document.querySelectorAll('.cell.latest-called').forEach(el => {
-        el.classList.remove('latest-called');
-      });
-      if (historyList.length > 0) {
-        const latestNum = historyList[0];
-        const latestCell = document.getElementById(`cell-${latestNum}`);
-        if (latestCell) latestCell.classList.add('latest-called');
-      }
-    }
-
-    function triggerCurrentBounce(el) {
+    function triggerPopBounce(el) {
       el.classList.remove('pop-bounce');
-      void el.offsetWidth; // Force reflow to restart animation cleanly
+      void el.offsetWidth;
       el.classList.add('pop-bounce');
     }
 
     function handleCellClick(num) {
       if (currentMode !== 'manual') return;
 
-      // If the clicked number is the latest drawn number, undo it
+      // If the latest drawn number is clicked again, undo the selection
       if (historyList.length > 0 && historyList[0] === num) {
-        undoLatestSelection(num);
+        undoLatestSelection();
         return;
       }
 
       const poolIndex = pool.indexOf(num);
-      // Ignore if number was already called earlier
       if (poolIndex === -1) return;
 
       pool.splice(poolIndex, 1);
       finalizeDraw(num);
     }
 
-    function undoLatestSelection(num) {
-      // Remove from history list and return to available pool
-      historyList.shift();
-      pool.push(num);
+    function undoLatestSelection() {
+      if (historyList.length === 0) return;
 
-      // Revert cell styling
-      const cell = document.getElementById(`cell-${num}`);
+      const undoneNum = historyList.shift();
+      pool.push(undoneNum);
+
+      const cell = document.getElementById(`cell-${undoneNum}`);
       if (cell) {
         cell.classList.remove('called', 'latest-called');
       }
 
-      // Remove first ball from history row
       const historyContainer = document.getElementById('historyBalls');
       if (historyContainer.firstElementChild) {
         historyContainer.removeChild(historyContainer.firstElementChild);
       }
 
-      // Update main current number display to previous number or 'Ready'
       const currentEl = document.getElementById('current');
       currentEl.classList.remove('pop-bounce');
       if (historyList.length > 0) {
@@ -500,9 +640,25 @@
         currentEl.innerText = 'Ready';
       }
 
-      updateLatestCellHighlight();
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      playUndoSound();
+      updateLatestBoardHighlight();
       updateCounter();
-      window.speechSynthesis.cancel();
+    }
+
+    function updateLatestBoardHighlight() {
+      document.querySelectorAll('.cell.latest-called').forEach(el => {
+        el.classList.remove('latest-called');
+      });
+
+      if (historyList.length > 0) {
+        const latestCell = document.getElementById(`cell-${historyList[0]}`);
+        if (latestCell) {
+          latestCell.classList.add('latest-called');
+        }
+      }
     }
 
     function drawNumber() {
@@ -551,6 +707,7 @@
           lastHighlighted = candidate;
           document.getElementById(`cell-${candidate}`).classList.add('highlight');
           currentEl.innerText = candidate;
+          playTickSound();
 
           jumpCount++;
           const progress = jumpCount / totalJumps;
@@ -574,19 +731,17 @@
       const currentEl = document.getElementById('current');
       currentEl.classList.remove('ready-state');
       currentEl.innerText = num;
-      triggerCurrentBounce(currentEl);
+      triggerPopBounce(currentEl);
+      playChimeSound();
 
       const cell = document.getElementById(`cell-${num}`);
       cell.classList.remove('highlight');
       cell.classList.add('called');
 
-      updateLatestCellHighlight();
+      updateLatestBoardHighlight();
       addBallToHistory(num);
       updateCounter();
-
-      window.speechSynthesis.cancel();
-      const speech = new SpeechSynthesisUtterance(num.toString());
-      window.speechSynthesis.speak(speech);
+      speakNumber(num);
     }
 
     function addBallToHistory(num) {
