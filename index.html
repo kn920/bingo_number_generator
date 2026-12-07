@@ -10,6 +10,9 @@
   <title>Number Generator & Display</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      overflow-x: hidden;
+    }
     body {
       font-family: "Avenir Next", "Montserrat", "Trebuchet MS", -apple-system, BlinkMacSystemFont, sans-serif;
       text-align: center;
@@ -109,6 +112,30 @@
       transform: scale(0.92);
       text-shadow: 0 0 18px rgba(254, 240, 138, 0.45);
     }
+    #current.pop-bounce {
+      animation: drawBounce 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes drawBounce {
+      0% {
+        transform: scale(0.82);
+        color: #fef9c3;
+        text-shadow: 0 0 32px rgba(254, 249, 195, 0.85);
+      }
+      42% {
+        transform: scale(1.22);
+        color: #fef08a;
+        text-shadow: 0 8px 36px rgba(251, 191, 36, 0.75);
+      }
+      72% {
+        transform: scale(0.95);
+      }
+      100% {
+        transform: scale(1);
+        color: #fbbf24;
+        text-shadow: 0 4px 24px rgba(251, 191, 36, 0.35);
+      }
+    }
+
     .controls {
       display: flex;
       gap: 8px;
@@ -161,7 +188,7 @@
       border: 1px dashed #334155;
       border-radius: 12px;
       color: #94a3b8;
-      font-size: 0.85rem;
+      font-size: 0.86rem;
       font-weight: 700;
       padding: 0 10px;
     }
@@ -188,13 +215,13 @@
       font-weight: 800;
       color: #64748b;
       border: 1px solid transparent;
-      transition: background 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease, color 0.1s ease;
+      transition: background 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease, color 0.1s ease, border-color 0.1s ease;
     }
-    /* Interactive styling when in Number Display mode */
+    /* Interactive styling when in Manual Display mode */
     body.manual-mode .cell:not(.called) {
       cursor: pointer;
       color: #cbd5e1;
-      border: 1px solid #334155;
+      border-color: #334155;
     }
     body.manual-mode .cell:not(.called):hover {
       background: #334155;
@@ -209,13 +236,14 @@
       background: linear-gradient(145deg, #fbbf24, #d97706);
       color: #0f172a;
       box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
-      border: 1px solid transparent;
+      border-color: transparent;
     }
-    /* Latest called tile in manual mode can be clicked again to undo */
+
+    /* Highlight latest called cell in manual mode so user knows it can be undone */
     body.manual-mode .cell.latest-called {
       cursor: pointer;
-      border: 2px solid #fef9c3;
-      box-shadow: 0 0 10px rgba(254, 240, 138, 0.5);
+      border-color: #fef9c3;
+      box-shadow: 0 0 10px rgba(254, 240, 138, 0.65);
     }
     body.manual-mode .cell.latest-called:active {
       transform: scale(0.92);
@@ -244,6 +272,7 @@
       padding: 10px 15px 15px;
       box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.4);
       z-index: 100;
+      overflow: hidden;
     }
     .history-title {
       font-size: 0.75rem;
@@ -261,12 +290,18 @@
       display: flex;
       gap: 10px;
       overflow-x: auto;
+      overflow-y: hidden;
       max-width: 600px;
       margin: 0 auto;
-      padding-bottom: 4px;
+      padding: 2px 0 4px;
       scrollbar-width: none;
+      -ms-overflow-style: none;
     }
-    .history-balls::-webkit-scrollbar { display: none; }
+    .history-balls::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
     .ball {
       flex: 0 0 48px;
       height: 48px;
@@ -319,7 +354,7 @@
       <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
       <span>s</span>
     </div>
-    <div class="manual-hint">Tap a number to display</div>
+    <div class="manual-hint">Tap number to display • Tap latest again to undo</div>
     <button id="resetBtn" onclick="resetGame()">Reset</button>
   </div>
 
@@ -332,7 +367,7 @@
 
   <script>
     let pool = [];
-    let calledHistory = [];
+    let historyList = [];
     let minNum = 1;
     let maxNum = 75;
     let totalNumbers = 75;
@@ -349,12 +384,14 @@
       if (currentMode === mode) return;
       currentMode = mode;
 
+      // Stop any active auto-draw or rolling animation when switching tabs
       stopAuto();
       clearTimeout(animTimeout);
       isAnimating = false;
       document.getElementById('drawBtn').disabled = false;
       document.getElementById('current').classList.remove('rolling');
 
+      // Update Tab UI and Body Class
       document.getElementById('tabGenerator').classList.toggle('active', mode === 'generator');
       document.getElementById('tabManual').classList.toggle('active', mode === 'manual');
       document.body.classList.toggle('manual-mode', mode === 'manual');
@@ -383,7 +420,7 @@
 
       totalNumbers = (maxNum - minNum) + 1;
       pool = Array.from({length: totalNumbers}, (_, i) => minNum + i);
-      calledHistory = [];
+      historyList = [];
 
       const board = document.getElementById('board');
       board.innerHTML = '';
@@ -394,7 +431,7 @@
       document.getElementById('historyBalls').innerHTML = '';
 
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('rolling');
+      currentEl.classList.remove('rolling', 'pop-bounce');
       currentEl.classList.add('ready-state');
       currentEl.innerText = 'Ready';
 
@@ -405,19 +442,25 @@
       document.querySelectorAll('.cell.latest-called').forEach(el => {
         el.classList.remove('latest-called');
       });
-      if (calledHistory.length > 0) {
-        const latestNum = calledHistory[0];
+      if (historyList.length > 0) {
+        const latestNum = historyList[0];
         const latestCell = document.getElementById(`cell-${latestNum}`);
         if (latestCell) latestCell.classList.add('latest-called');
       }
     }
 
+    function triggerCurrentBounce(el) {
+      el.classList.remove('pop-bounce');
+      void el.offsetWidth; // Force reflow to restart animation cleanly
+      el.classList.add('pop-bounce');
+    }
+
     function handleCellClick(num) {
       if (currentMode !== 'manual') return;
 
-      // Undo selection if the user clicks the latest called number again
-      if (calledHistory.length > 0 && calledHistory[0] === num) {
-        undoLatestSelection();
+      // If the clicked number is the latest drawn number, undo it
+      if (historyList.length > 0 && historyList[0] === num) {
+        undoLatestSelection(num);
         return;
       }
 
@@ -429,37 +472,37 @@
       finalizeDraw(num);
     }
 
-    function undoLatestSelection() {
-      if (calledHistory.length === 0) return;
-
-      const undoneNum = calledHistory.shift();
-      pool.push(undoneNum);
+    function undoLatestSelection(num) {
+      // Remove from history list and return to available pool
+      historyList.shift();
+      pool.push(num);
 
       // Revert cell styling
-      const cell = document.getElementById(`cell-${undoneNum}`);
+      const cell = document.getElementById(`cell-${num}`);
       if (cell) {
         cell.classList.remove('called', 'latest-called');
       }
 
-      // Remove latest ball from history panel
+      // Remove first ball from history row
       const historyContainer = document.getElementById('historyBalls');
       if (historyContainer.firstElementChild) {
-        historyContainer.firstElementChild.remove();
+        historyContainer.removeChild(historyContainer.firstElementChild);
       }
 
-      // Update giant current display to previous number or Ready state
+      // Update main current number display to previous number or 'Ready'
       const currentEl = document.getElementById('current');
-      if (calledHistory.length > 0) {
+      currentEl.classList.remove('pop-bounce');
+      if (historyList.length > 0) {
         currentEl.classList.remove('ready-state');
-        currentEl.innerText = calledHistory[0];
+        currentEl.innerText = historyList[0];
       } else {
         currentEl.classList.add('ready-state');
         currentEl.innerText = 'Ready';
       }
 
-      window.speechSynthesis.cancel();
       updateLatestCellHighlight();
       updateCounter();
+      window.speechSynthesis.cancel();
     }
 
     function drawNumber() {
@@ -483,7 +526,7 @@
       document.getElementById('drawBtn').disabled = true;
 
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('ready-state');
+      currentEl.classList.remove('ready-state', 'pop-bounce');
       currentEl.classList.add('rolling');
 
       const totalJumps = Math.min(22, Math.max(10, pool.length * 2));
@@ -526,11 +569,12 @@
     }
 
     function finalizeDraw(num) {
-      calledHistory.unshift(num);
+      historyList.unshift(num);
 
       const currentEl = document.getElementById('current');
       currentEl.classList.remove('ready-state');
       currentEl.innerText = num;
+      triggerCurrentBounce(currentEl);
 
       const cell = document.getElementById(`cell-${num}`);
       cell.classList.remove('highlight');
