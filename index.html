@@ -5,287 +5,230 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Number Caller">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#090d16">
-  <title>Number Generator & TV Display</title>
+  <meta name="theme-color" content="#0f172a">
+  <title>Number Caller TV</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Ccircle cx='256' cy='256' r='196' fill='%23f59e0b' stroke='%23fef9c3' stroke-width='10'/%3E%3Ccircle cx='256' cy='256' r='136' fill='%230f172a'/%3E%3Ctext x='256' y='298' text-anchor='middle' fill='%23fbbf24' font-family='sans-serif' font-weight='900' font-size='135'%3E75%3C/text%3E%3C/svg%3E">
   <style>
-    :root {
-      --bg-main: #090d16;
-      --bg-panel: #131b2e;
-      --bg-cell: #1a243b;
-      --border-subtle: #293654;
-      --gold-primary: #fbbf24;
-      --gold-deep: #d97706;
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
+      height: 100dvh;
+      width: 100%;
       margin: 0;
       padding: 0;
-      width: 100%;
-      height: 100dvh;
       overflow: hidden;
-      background: var(--bg-main);
-      color: var(--text-main);
+      background: #0f172a;
+      color: #f8fafc;
       font-family: "Avenir Next", "Montserrat", "Trebuchet MS", -apple-system, BlinkMacSystemFont, sans-serif;
       user-select: none;
       font-variant-numeric: tabular-nums;
     }
 
-    /* Full-height App Container tailored for Phone-to-TV Projection */
-    .app-shell {
+    body {
       display: flex;
       flex-direction: column;
-      height: 100dvh;
-      width: 100%;
-      max-width: 720px;
-      margin: 0 auto;
-      padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left));
-      gap: 7px;
+      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      gap: 8px;
     }
 
-    /* Top Bar: Mode Tabs + TV Clean Toggle */
     .top-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       flex-shrink: 0;
     }
-
     .mode-tabs {
       display: flex;
       flex: 1;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
+      background: #1e293b;
+      border: 1px solid #334155;
       border-radius: 10px;
       padding: 3px;
       gap: 3px;
     }
-
     .tab-btn {
       flex: 1;
-      padding: 7px 6px;
+      padding: 7px 8px;
       font-size: 0.85rem;
       font-weight: 800;
       border-radius: 7px;
       background: transparent;
-      color: var(--text-muted);
+      color: #94a3b8;
+      border: none;
+      cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
     }
-
     .tab-btn.active {
-      background: #273554;
-      color: var(--gold-primary);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      background: #334155;
+      color: #fbbf24;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
-
-    #cleanToggleBtn {
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
+    #tvToggleBtn {
+      background: #1e293b;
+      border: 1px solid #334155;
       color: #cbd5e1;
       padding: 7px 10px;
       font-size: 0.8rem;
+      font-weight: 800;
       border-radius: 10px;
+      cursor: pointer;
       white-space: nowrap;
     }
-
-    #cleanToggleBtn.active {
-      background: #273554;
-      color: var(--gold-primary);
-      border-color: var(--gold-primary);
+    body.tv-clean #tvToggleBtn {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #f59e0b;
     }
 
-    /* Workspace Layout (Stacked in Portrait, 60% / 40% Split in Landscape) */
-    .workspace {
-      display: flex;
-      flex-direction: column;
+    .main-layout {
       flex: 1;
       min-height: 0;
-      gap: 7px;
-    }
-
-    .left-panel {
       display: flex;
       flex-direction: column;
+      gap: 8px;
+    }
+    .stage-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       flex-shrink: 0;
-      gap: 7px;
     }
-
-    .right-panel {
-      display: flex;
-      flex-direction: column;
+    .board-pane {
       flex: 1;
       min-height: 0;
-      gap: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    /* Settings & Audio Bar */
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
-      border-radius: 10px;
-      padding: 5px 8px;
     }
-
     body.tv-clean .header {
       display: none;
     }
-
     .range-box {
       display: flex;
       align-items: center;
       gap: 4px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
+      font-size: 0.85rem;
+      color: #94a3b8;
       font-weight: 700;
     }
-
     input[type="number"] {
       font-family: inherit;
-      background: var(--bg-main);
+      background: #1e293b;
       color: white;
-      border: 1px solid var(--border-subtle);
-      padding: 5px 2px;
-      border-radius: 7px;
+      border: 1px solid #334155;
+      padding: 6px 4px;
+      border-radius: 8px;
       font-size: 0.9rem;
-      width: 48px;
+      width: 50px;
       text-align: center;
       font-weight: 800;
     }
-
     #setBtn {
       font-family: inherit;
       background: #f59e0b;
-      color: #090d16;
-      padding: 5px 9px;
-      font-size: 0.82rem;
-      border-radius: 7px;
+      color: #0f172a;
+      padding: 6px 10px;
+      font-size: 0.85rem;
+      border-radius: 8px;
+      border: none;
       font-weight: 800;
+      cursor: pointer;
     }
-
     .header-right {
       display: flex;
       align-items: center;
       gap: 5px;
     }
-
-    .audio-toggle {
+    .toggle-pill {
       font-family: inherit;
-      background: var(--bg-main);
-      color: #e2e8f0;
-      border: 1px solid var(--border-subtle);
-      padding: 5px 7px;
-      font-size: 0.76rem;
-      border-radius: 7px;
+      background: #1e293b;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+      padding: 6px 8px;
+      font-size: 0.78rem;
+      border-radius: 8px;
       font-weight: 800;
       cursor: pointer;
     }
-
-    .audio-toggle.muted {
+    .toggle-pill.muted {
       color: #64748b;
       border-color: #1e293b;
-      opacity: 0.75;
+      background: #0b1120;
+    }
+    #counter {
+      font-weight: 800;
+      color: #cbd5e1;
+      font-size: 0.85rem;
+      margin-left: 2px;
     }
 
-    /* TV Spotlight Display Card */
     .stage-card {
-      position: relative;
-      background: radial-gradient(circle at 50% 45%, #1c2844 0%, #0e1525 100%);
-      border: 2px solid #2b3a5c;
-      border-radius: 16px;
-      padding: 4px 12px;
+      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1120 100%);
+      border: 2px solid #334155;
+      border-radius: 18px;
+      padding: 6px 12px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: clamp(104px, 18dvh, 156px);
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55), 0 4px 14px rgba(0, 0, 0, 0.4);
-      overflow: hidden;
+      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5);
       flex-shrink: 0;
     }
-
-    .counter-badge {
-      position: absolute;
-      top: 7px;
-      right: 10px;
-      background: rgba(9, 13, 22, 0.78);
-      border: 1px solid var(--border-subtle);
-      color: #cbd5e1;
-      font-size: 0.78rem;
+    .stage-label {
+      font-size: 0.7rem;
       font-weight: 800;
-      padding: 3px 8px;
-      border-radius: 999px;
-      letter-spacing: 0.02em;
-      z-index: 3;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #64748b;
+      margin-bottom: -4px;
     }
-
     #current {
-      font-size: clamp(5.2rem, 16dvh, 8.6rem);
+      font-size: clamp(4.8rem, 18vw, 7.2rem);
       font-weight: 900;
-      line-height: 0.95;
-      letter-spacing: -0.04em;
-      color: var(--gold-primary);
-      text-shadow: 0 6px 28px rgba(251, 191, 36, 0.42);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: #fbbf24;
+      text-shadow: 0 4px 24px rgba(251, 191, 36, 0.4);
+      min-height: 86px;
       display: flex;
       align-items: center;
       justify-content: center;
-      will-change: transform;
       transform-origin: center center;
+      will-change: transform;
+      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.12s ease;
     }
-
     #current.ready-state {
-      font-size: clamp(3rem, 9dvh, 4.4rem);
+      font-size: 3.2rem;
       letter-spacing: normal;
-      color: #e2e8f0;
+      color: #94a3b8;
       text-shadow: none;
     }
-
     #current.rolling {
       color: #fef08a;
       transform: scale(0.92);
-      text-shadow: 0 0 22px rgba(254, 240, 138, 0.55);
+      text-shadow: 0 0 18px rgba(254, 240, 138, 0.45);
     }
-
-    /* Pop-and-bounce reveal animation */
     @keyframes drawBounce {
-      0% {
-        transform: scale(0.75);
-        color: #ffffff;
-        text-shadow: 0 0 36px rgba(254, 240, 138, 0.95);
-      }
-      45% {
-        transform: scale(1.18);
-        color: #fef08a;
-        text-shadow: 0 10px 36px rgba(251, 191, 36, 0.8);
-      }
-      72% {
-        transform: scale(0.96);
-      }
-      88% {
-        transform: scale(1.04);
-      }
-      100% {
-        transform: scale(1);
-        color: var(--gold-primary);
-        text-shadow: 0 6px 28px rgba(251, 191, 36, 0.42);
-      }
+      0% { transform: scale(0.75); }
+      45% { transform: scale(1.22); text-shadow: 0 0 36px rgba(253, 224, 71, 0.85), 0 6px 28px rgba(251, 191, 36, 0.6); }
+      72% { transform: scale(0.95); }
+      88% { transform: scale(1.04); }
+      100% { transform: scale(1); }
     }
-
-    #current.pop-bounce {
+    #current.pop-reveal {
       animation: drawBounce 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Primary Action Controls */
     .controls {
       display: flex;
       gap: 6px;
@@ -293,400 +236,306 @@
       align-items: stretch;
       flex-shrink: 0;
     }
-
-    button {
+    .controls button {
       font-family: inherit;
-      font-size: 0.98rem;
+      font-size: 0.95rem;
       padding: 10px 10px;
       border: none;
-      border-radius: 11px;
+      border-radius: 10px;
       cursor: pointer;
       font-weight: 800;
     }
-
     button:active { transform: scale(0.96); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-
-    #drawBtn {
-      background: #22c55e;
-      color: #052e16;
-      flex: 1.25;
-      font-size: 1.05rem;
-      box-shadow: 0 3px 10px rgba(34, 197, 94, 0.25);
-    }
-
+    #drawBtn { background: #22c55e; color: #052e16; flex: 1.2; }
     .auto-group {
       display: flex;
       align-items: center;
       background: #eab308;
-      border-radius: 11px;
-      padding: 3px 7px 3px 3px;
-      flex: 1.45;
+      border-radius: 10px;
+      padding: 3px 6px 3px 3px;
+      flex: 1.5;
       justify-content: space-between;
     }
-
-    #autoBtn {
-      background: transparent;
-      color: #422006;
-      padding: 6px 4px;
-      flex: 1;
-      text-align: center;
-      font-size: 0.92rem;
-    }
-
+    #autoBtn { background: transparent; color: #422006; padding: 6px; flex: 1; text-align: center; font-size: 0.9rem; }
     .auto-group input {
       width: 40px;
       padding: 5px 2px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       background: rgba(255, 255, 255, 0.92);
-      color: #090d16;
+      color: #0f172a;
       border: none;
       border-radius: 7px;
     }
+    .auto-group span { color: #422006; font-weight: 800; font-size: 0.8rem; margin-left: 3px; }
+    #resetBtn { background: #ef4444; color: white; flex: 0.75; }
 
-    .auto-group span {
-      color: #422006;
-      font-weight: 800;
-      font-size: 0.82rem;
-      margin-left: 3px;
-    }
-
-    #resetBtn {
-      background: #ef4444;
-      color: white;
-      flex: 0.75;
-      font-size: 0.92rem;
-    }
-
-    /* Manual Mode Hint Banner */
     .manual-hint {
       display: none;
       flex: 2;
       align-items: center;
       justify-content: center;
-      background: var(--bg-panel);
-      border: 1px dashed var(--border-subtle);
-      border-radius: 11px;
-      color: #cbd5e1;
+      background: #1e293b;
+      border: 1px dashed #334155;
+      border-radius: 10px;
+      color: #94a3b8;
       font-size: 0.82rem;
       font-weight: 700;
       padding: 0 8px;
-      line-height: 1.2;
     }
-
     body.manual-mode #drawBtn,
     body.manual-mode .auto-group {
       display: none;
     }
-
     body.manual-mode .manual-hint {
       display: flex;
     }
 
-    /* Flexible Full-Viewport Number Board */
-    .board {
+    .board-wrapper {
       flex: 1;
       min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+      border-radius: 12px;
+      background: #0b1120;
+      padding: 6px;
+      border: 1px solid #1e293b;
+    }
+    .board-wrapper::-webkit-scrollbar { display: none; }
+    .board {
       display: grid;
-      grid-template-columns: repeat(10, 1fr);
-      grid-auto-rows: 1fr;
+      grid-template-columns: repeat(8, 1fr);
       gap: 4px;
-      width: 100%;
+      height: 100%;
+      align-content: start;
     }
-
-    @media (max-width: 520px) and (orientation: portrait) {
-      .board {
-        grid-template-columns: repeat(8, 1fr);
-        gap: 4px;
-      }
+    @media (min-width: 600px) {
+      .board { grid-template-columns: repeat(10, 1fr); gap: 6px; }
     }
-
     .cell {
-      background: var(--bg-cell);
-      border-radius: 7px;
-      font-size: clamp(0.85rem, 2.3vw, 1.15rem);
+      background: #1e293b;
+      padding: 6px 0;
+      border-radius: 6px;
+      font-size: clamp(0.85rem, 3.2vw, 1.15rem);
       font-weight: 800;
       color: #64748b;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-height: 0;
-      border: 1px solid rgba(255, 255, 255, 0.03);
       transition: background 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease, color 0.1s ease;
     }
-
     body.manual-mode .cell:not(.called) {
       cursor: pointer;
       color: #cbd5e1;
-      border: 1px solid var(--border-subtle);
+      border: 1px solid #334155;
     }
-
     body.manual-mode .cell:not(.called):active {
       transform: scale(0.92);
-      background: #334155;
+      background: #475569;
     }
-
     .cell.called {
-      background: linear-gradient(145deg, var(--gold-primary), var(--gold-deep));
-      color: #090d16;
-      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.35);
+      background: linear-gradient(145deg, #fbbf24, #d97706);
+      color: #0f172a;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
       border: 1px solid transparent;
     }
-
-    body.manual-mode .cell.latest-called {
+    body.manual-mode .cell.latest-undoable {
       cursor: pointer;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 12px rgba(254, 240, 138, 0.9);
-      transform: scale(1.04);
-      z-index: 2;
+      border: 2px solid #fef9c3;
+      box-shadow: 0 0 10px rgba(254, 249, 195, 0.55);
     }
-
     .cell.highlight {
       background: #fef9c3;
-      color: #090d16;
-      transform: scale(1.14);
+      color: #0f172a;
+      transform: scale(1.15);
       box-shadow: 0 0 14px #fde047, 0 0 4px #ffffff;
       z-index: 2;
     }
 
-    /* Compact History Strip */
     .history-panel {
-      flex-shrink: 0;
-      background: var(--bg-panel);
-      border: 1px solid var(--border-subtle);
+      background: #1e293b;
+      border: 1px solid #334155;
       border-radius: 12px;
-      padding: 6px 10px;
+      padding: 6px 10px 8px;
+      flex-shrink: 0;
       overflow: hidden;
     }
-
-    .history-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 5px;
-    }
-
     .history-title {
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
+      letter-spacing: 1px;
+      color: #94a3b8;
+      margin-bottom: 5px;
+      text-align: left;
     }
-
     .history-balls {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       overflow-y: hidden;
-      min-height: 44px;
+      min-height: 42px;
       align-items: center;
       scrollbar-width: none;
       -ms-overflow-style: none;
     }
-
-    .history-balls::-webkit-scrollbar {
-      display: none;
-      width: 0;
-      height: 0;
-    }
-
+    .history-balls::-webkit-scrollbar { display: none; width: 0; height: 0; }
     .ball {
-      flex: 0 0 42px;
-      height: 42px;
+      flex: 0 0 40px;
+      height: 40px;
       border-radius: 50%;
       background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cbd5e1 65%, #64748b 100%);
-      color: #090d16;
+      color: #0f172a;
       font-weight: 900;
-      font-size: 1.08rem;
+      font-size: 1.05rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+      box-shadow: 0 3px 5px rgba(0,0,0,0.4);
       animation: popIn 0.25s ease-out;
     }
-
     .ball:first-child {
       background: radial-gradient(circle at 30% 30%, #fef08a 0%, #f59e0b 70%, #b45309 100%);
-      color: #090d16;
+      color: #0f172a;
       border: 2px solid #fef9c3;
     }
-
     @keyframes popIn {
       0% { transform: scale(0.4); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* =========================================================
-       LANDSCAPE TV SPLIT-SCREEN LAYOUT (60% Left / 40% Right)
-       ========================================================= */
+    /* Landscape TV Split-Screen Layout (60% Left Stage + History / 40% Right Board) */
     @media (orientation: landscape) {
-      .app-shell {
-        max-width: 100%;
-        padding: calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
+      body {
+        padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
         gap: 6px;
       }
-
       .top-bar {
-        gap: 8px;
+        max-width: 100%;
       }
-
-      .tab-btn {
-        padding: 5px 10px;
-        font-size: 0.82rem;
-      }
-
-      #cleanToggleBtn {
-        padding: 5px 12px;
-      }
-
-      .workspace {
+      .main-layout {
         flex-direction: row;
         align-items: stretch;
         gap: 12px;
       }
-
-      /* Left Stage Panel (60% width: Controls + Giant Active Number + Large History) */
-      .left-panel {
+      .stage-pane {
         flex: 0 0 60%;
         max-width: 60%;
-        min-height: 0;
         justify-content: space-between;
-        gap: 7px;
+        min-height: 0;
       }
-
-      .header {
-        padding: 4px 8px;
-      }
-
-      input[type="number"] {
-        width: 46px;
-        padding: 4px 2px;
-        font-size: 0.85rem;
-      }
-
       .stage-card {
         flex: 1;
         min-height: 0;
-        border-radius: 18px;
-        padding: 2px 10px;
+        padding: 8px 14px;
       }
-
-      /* Huge Latest Number optimized for 60% wide TV Stage */
+      .stage-label {
+        font-size: 0.78rem;
+        margin-bottom: 0;
+      }
       #current {
         font-size: clamp(7.5rem, 42dvh, 17rem);
         line-height: 0.88;
-        letter-spacing: -0.05em;
+        min-height: 0;
       }
-
       #current.ready-state {
-        font-size: clamp(3.6rem, 16dvh, 6.5rem);
+        font-size: clamp(3.5rem, 16dvh, 6rem);
       }
-
-      .controls button {
-        padding: 8px 10px;
-        font-size: 0.94rem;
-      }
-
-      /* Larger History Balls & Numbers on Left Panel */
       .history-panel {
-        padding: 7px 10px;
+        padding: 8px 12px 10px;
       }
-
+      .history-title {
+        font-size: 0.78rem;
+        margin-bottom: 6px;
+      }
       .history-balls {
-        min-height: 58px;
+        min-height: 56px;
         gap: 10px;
       }
-
       .ball {
-        flex: 0 0 56px;
-        height: 56px;
-        font-size: 1.5rem;
+        flex: 0 0 54px;
+        height: 54px;
+        font-size: 1.4rem;
       }
-
-      /* Right Board Panel (40% width: Compact High-Contrast Number Grid) */
-      .right-panel {
-        flex: 0 0 calc(40% - 12px);
-        max-width: calc(40% - 12px);
-        min-height: 0;
-        gap: 6px;
+      .board-pane {
+        flex: 1;
+        min-width: 0;
       }
-
       .board {
         grid-template-columns: repeat(10, 1fr);
-        gap: 3px;
+        grid-auto-rows: 1fr;
+        gap: 4px;
       }
-
       .cell {
-        font-size: clamp(0.75rem, 2.3dvh, 1.02rem);
-        border-radius: 5px;
+        padding: 2px 0;
+        font-size: clamp(0.8rem, 2.2dvh, 1.15rem);
       }
     }
   </style>
 </head>
 <body>
 
-  <div class="app-shell">
-    <!-- Mode Switcher & TV Clean Button -->
-    <div class="top-bar">
-      <div class="mode-tabs">
-        <button id="tabGenerator" class="tab-btn active" onclick="switchMode('generator')">Random Generator</button>
-        <button id="tabManual" class="tab-btn" onclick="switchMode('manual')">Number Display</button>
+  <div class="top-bar">
+    <div class="mode-tabs">
+      <button id="tabGenerator" class="tab-btn active" onclick="switchMode('generator')">Random Generator</button>
+      <button id="tabManual" class="tab-btn" onclick="switchMode('manual')">Number Display</button>
+    </div>
+    <button id="tvToggleBtn" onclick="toggleTvClean()">TV Clean</button>
+  </div>
+
+  <div class="main-layout">
+    <div class="stage-pane" id="stagePane">
+      <div class="header">
+        <div class="range-box">
+          <input type="number" id="minInput" value="1" min="0" max="999">
+          <span>to</span>
+          <input type="number" id="maxInput" value="75" min="1" max="999">
+          <button id="setBtn" onclick="applyRange()">Set</button>
+        </div>
+        <div class="header-right">
+          <button id="sfxBtn" class="toggle-pill" onclick="toggleSfx()">SFX: On</button>
+          <button id="voiceBtn" class="toggle-pill muted" onclick="toggleVoice()">Voice: Off</button>
+          <span id="counter">0 / 75</span>
+        </div>
       </div>
-      <button id="cleanToggleBtn" onclick="toggleTvClean()">TV Clean</button>
+
+      <div class="stage-card">
+        <div class="stage-label">Current Number</div>
+        <div id="current" class="ready-state">Ready</div>
+      </div>
+
+      <div class="controls">
+        <button id="drawBtn" onclick="drawNumber()">Draw</button>
+        <div class="auto-group">
+          <button id="autoBtn" onclick="toggleAuto()">Auto: Off</button>
+          <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
+          <span>s</span>
+        </div>
+        <div class="manual-hint">Tap a number</div>
+        <button id="resetBtn" onclick="resetGame()">Reset</button>
+      </div>
+
+      <div class="history-panel" id="historyPanel">
+        <div class="history-title">History (Latest First)</div>
+        <div class="history-balls" id="historyBalls"></div>
+      </div>
     </div>
 
-    <div class="workspace">
-      <!-- Left / Top Stage Panel (60% width in Landscape) -->
-      <div class="left-panel" id="leftPanel">
-        <!-- Range & Independent Audio Controls -->
-        <div class="header">
-          <div class="range-box">
-            <input type="number" id="minInput" value="1" min="0" max="999">
-            <span>to</span>
-            <input type="number" id="maxInput" value="75" min="1" max="999">
-            <button id="setBtn" onclick="applyRange()">Set</button>
-          </div>
-          <div class="header-right">
-            <button id="sfxToggleBtn" class="audio-toggle" onclick="toggleSfx()" title="Toggle Sound Effects">SFX: On</button>
-            <button id="voiceToggleBtn" class="audio-toggle muted" onclick="toggleVoice()" title="Toggle Spoken Voice">Voice: Off</button>
-          </div>
-        </div>
-
-        <!-- TV Spotlight Number Stage -->
-        <div class="stage-card">
-          <span id="counter" class="counter-badge">0 / 75</span>
-          <div id="current" class="ready-state">Ready</div>
-        </div>
-
-        <!-- Controls -->
-        <div class="controls">
-          <button id="drawBtn" onclick="drawNumber()">Draw</button>
-          <div class="auto-group">
-            <button id="autoBtn" onclick="toggleAuto()">Auto: Off</button>
-            <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
-            <span>s</span>
-          </div>
-          <div class="manual-hint">Tap a number to show</div>
-          <button id="resetBtn" onclick="resetGame()">Reset</button>
-        </div>
-      </div>
-
-      <!-- Right / Bottom Board & History Panel (40% width in Landscape) -->
-      <div class="right-panel" id="rightPanel">
+    <div class="board-pane" id="boardPane">
+      <div class="board-wrapper">
         <div class="board" id="board"></div>
-
-        <div class="history-panel" id="historyPanel">
-          <div class="history-header">
-            <div class="history-title">History (Latest First)</div>
-          </div>
-          <div class="history-balls" id="historyBalls"></div>
-        </div>
       </div>
     </div>
   </div>
 
   <script>
+    // Register external Service Worker for Android Chrome WebAPK installation & offline caching
+    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
     let pool = [];
     let calledHistory = [];
     let minNum = 1;
@@ -695,169 +544,116 @@
     let autoInterval = null;
     let isAnimating = false;
     let animTimeout = null;
-    let currentMode = 'generator'; // 'generator' or 'manual'
-    let audioCtx = null;
+    let currentMode = 'generator';
     let sfxEnabled = true;
     let voiceEnabled = false;
-    let tvCleanMode = false;
-    let preferredEnglishVoice = null;
-    let activeUtterance = null;
+    let tvClean = false;
+    let audioCtx = null;
 
     if ('wakeLock' in navigator) {
       navigator.wakeLock.request('screen').catch(() => {});
     }
 
-    // Reposition History panel to Left Panel in Landscape, Right Panel in Portrait
     const landscapeQuery = window.matchMedia('(orientation: landscape)');
-    function syncHistoryPlacement(e) {
+    function handleOrientationLayout() {
       const historyPanel = document.getElementById('historyPanel');
-      const leftPanel = document.getElementById('leftPanel');
-      const rightPanel = document.getElementById('rightPanel');
-      if (e.matches) {
-        leftPanel.appendChild(historyPanel);
+      const stagePane = document.getElementById('stagePane');
+      const boardPane = document.getElementById('boardPane');
+      if (landscapeQuery.matches) {
+        stagePane.appendChild(historyPanel);
       } else {
-        rightPanel.appendChild(historyPanel);
+        boardPane.appendChild(historyPanel);
       }
     }
-    landscapeQuery.addEventListener('change', syncHistoryPlacement);
-    syncHistoryPlacement(landscapeQuery);
+    landscapeQuery.addEventListener('change', handleOrientationLayout);
+    window.addEventListener('resize', handleOrientationLayout);
 
     function toggleTvClean() {
-      tvCleanMode = !tvCleanMode;
-      document.body.classList.toggle('tv-clean', tvCleanMode);
-      const btn = document.getElementById('cleanToggleBtn');
-      btn.classList.toggle('active', tvCleanMode);
-      btn.innerText = tvCleanMode ? 'Show Bar' : 'TV Clean';
+      tvClean = !tvClean;
+      document.body.classList.toggle('tv-clean', tvClean);
+      document.getElementById('tvToggleBtn').innerText = tvClean ? 'Show Bar' : 'TV Clean';
     }
 
-    // Load available English voices reliably across browsers/OS
-    function loadEnglishVoice() {
-      if (!('speechSynthesis' in window)) return;
-      const voices = window.speechSynthesis.getVoices();
-      if (!voices.length) return;
-
-      preferredEnglishVoice =
-        voices.find(v => v.lang === 'en-US') ||
-        voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en-')) ||
-        voices.find(v => v.lang && v.lang.toLowerCase().startsWith('en')) ||
-        null;
-    }
-
-    if ('speechSynthesis' in window) {
-      loadEnglishVoice();
-      window.speechSynthesis.onvoiceschanged = loadEnglishVoice;
-    }
-
-    function speakNumber(num) {
-      if (!voiceEnabled || !('speechSynthesis' in window)) return;
-      if (!preferredEnglishVoice) loadEnglishVoice();
-
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(num.toString());
-      utterance.lang = preferredEnglishVoice ? preferredEnglishVoice.lang : 'en-US';
-      if (preferredEnglishVoice) {
-        utterance.voice = preferredEnglishVoice;
-      }
-      utterance.rate = 0.95;
-
-      activeUtterance = utterance;
-      utterance.onend = () => { activeUtterance = null; };
-      utterance.onerror = () => { activeUtterance = null; };
-
-      window.speechSynthesis.speak(utterance);
-    }
-
-    function toggleSfx() {
-      sfxEnabled = !sfxEnabled;
-      const btn = document.getElementById('sfxToggleBtn');
-      btn.innerText = sfxEnabled ? 'SFX: On' : 'SFX: Off';
-      btn.classList.toggle('muted', !sfxEnabled);
-      if (sfxEnabled) playRevealChime();
-    }
-
-    function toggleVoice() {
-      voiceEnabled = !voiceEnabled;
-      const btn = document.getElementById('voiceToggleBtn');
-      btn.innerText = voiceEnabled ? 'Voice: On' : 'Voice: Off';
-      btn.classList.toggle('muted', !voiceEnabled);
-      if (!voiceEnabled && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      } else if (voiceEnabled && calledHistory.length > 0) {
-        speakNumber(calledHistory[calledHistory.length - 1]);
-      }
-    }
-
-    function getAudioCtx() {
+    function getAudioContext() {
       if (!audioCtx) {
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         if (AudioContext) audioCtx = new AudioContext();
       }
       if (audioCtx && audioCtx.state === 'suspended') {
-        audioCtx.resume();
+        audioCtx.resume().catch(() => {});
       }
       return audioCtx;
     }
 
+    function toggleSfx() {
+      sfxEnabled = !sfxEnabled;
+      const btn = document.getElementById('sfxBtn');
+      btn.innerText = sfxEnabled ? 'SFX: On' : 'SFX: Off';
+      btn.classList.toggle('muted', !sfxEnabled);
+      if (sfxEnabled) getAudioContext();
+    }
+
+    function toggleVoice() {
+      voiceEnabled = !voiceEnabled;
+      const btn = document.getElementById('voiceBtn');
+      btn.innerText = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+      btn.classList.toggle('muted', !voiceEnabled);
+      if (!voiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    }
+
     function playTickSound() {
       if (!sfxEnabled) return;
-      const ctx = getAudioCtx();
+      const ctx = getAudioContext();
       if (!ctx) return;
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'sine';
+      osc.type = 'triangle';
       osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(280, now + 0.03);
-      gain.gain.setValueAtTime(0.05, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(now);
-      osc.stop(now + 0.035);
+      osc.stop(now + 0.04);
     }
 
     function playRevealChime() {
       if (!sfxEnabled) return;
-      const ctx = getAudioCtx();
+      const ctx = getAudioContext();
       if (!ctx) return;
       const now = ctx.currentTime;
-
-      const osc1 = ctx.createOscillator();
-      const gain1 = ctx.createGain();
-      osc1.type = 'triangle';
-      osc1.frequency.setValueAtTime(587.33, now);
-      gain1.gain.setValueAtTime(0.001, now);
-      gain1.gain.linearRampToValueAtTime(0.16, now + 0.015);
-      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-      osc1.connect(gain1);
-      gain1.connect(ctx.destination);
-      osc1.start(now);
-      osc1.stop(now + 0.34);
-
-      const osc2 = ctx.createOscillator();
-      const gain2 = ctx.createGain();
-      osc2.type = 'sine';
-      osc2.frequency.setValueAtTime(880, now + 0.075);
-      gain2.gain.setValueAtTime(0.001, now + 0.075);
-      gain2.gain.linearRampToValueAtTime(0.18, now + 0.095);
-      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
-      osc2.connect(gain2);
-      gain2.connect(ctx.destination);
-      osc2.start(now + 0.075);
-      osc2.stop(now + 0.55);
+      const notes = [587.33, 880];
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const startTime = now + idx * 0.075;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.22, startTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.45);
+      });
     }
 
-    function playUndoPop() {
+    function playUndoSound() {
       if (!sfxEnabled) return;
-      const ctx = getAudioCtx();
+      const ctx = getAudioContext();
       if (!ctx) return;
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(420, now);
-      osc.frequency.exponentialRampToValueAtTime(210, now + 0.14);
-      gain.gain.setValueAtTime(0.12, now);
+      osc.frequency.setValueAtTime(440, now);
+      osc.frequency.exponentialRampToValueAtTime(260, now + 0.14);
+      gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
       osc.connect(gain);
       gain.connect(ctx.destination);
@@ -865,32 +661,23 @@
       osc.stop(now + 0.15);
     }
 
-    function triggerPopBounce(el) {
-      el.classList.remove('pop-bounce');
-      void el.offsetWidth;
-      el.classList.add('pop-bounce');
-    }
-
     function switchMode(mode) {
       if (currentMode === mode) return;
       currentMode = mode;
-
       stopAuto();
       clearTimeout(animTimeout);
       isAnimating = false;
       document.getElementById('drawBtn').disabled = false;
       document.getElementById('current').classList.remove('rolling');
-
       document.getElementById('tabGenerator').classList.toggle('active', mode === 'generator');
       document.getElementById('tabManual').classList.toggle('active', mode === 'manual');
       document.body.classList.toggle('manual-mode', mode === 'manual');
-      updateLatestCellHighlight();
+      updateLatestUndoHighlight();
     }
 
     function applyRange() {
       const minVal = parseInt(document.getElementById('minInput').value);
       const maxVal = parseInt(document.getElementById('maxInput').value);
-
       if (isNaN(minVal) || isNaN(maxVal) || minVal >= maxVal) {
         return alert('Please enter a valid range where the first number is smaller than the second.');
       }
@@ -907,122 +694,90 @@
       clearTimeout(animTimeout);
       isAnimating = false;
       document.getElementById('drawBtn').disabled = false;
-
       totalNumbers = (maxNum - minNum) + 1;
       pool = Array.from({length: totalNumbers}, (_, i) => minNum + i);
       calledHistory = [];
-
       const board = document.getElementById('board');
       board.innerHTML = '';
       for (let i = minNum; i <= maxNum; i++) {
         board.innerHTML += `<div class="cell" id="cell-${i}" onclick="handleCellClick(${i})">${i}</div>`;
       }
-
       document.getElementById('historyBalls').innerHTML = '';
-
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('rolling', 'pop-bounce');
+      currentEl.classList.remove('rolling', 'pop-reveal');
       currentEl.classList.add('ready-state');
       currentEl.innerText = 'Ready';
-
       updateCounter();
-    }
-
-    function updateLatestCellHighlight() {
-      document.querySelectorAll('.cell.latest-called').forEach(el => {
-        el.classList.remove('latest-called');
-      });
-      if (calledHistory.length > 0) {
-        const latestNum = calledHistory[calledHistory.length - 1];
-        const latestCell = document.getElementById(`cell-${latestNum}`);
-        if (latestCell) latestCell.classList.add('latest-called');
-      }
     }
 
     function handleCellClick(num) {
       if (currentMode !== 'manual') return;
-
-      const latestNum = calledHistory.length > 0 ? calledHistory[calledHistory.length - 1] : null;
-      if (num === latestNum) {
-        undoLastSelection();
+      if (calledHistory.length > 0 && calledHistory[0] === num) {
+        undoLatestSelection(num);
         return;
       }
-
       const poolIndex = pool.indexOf(num);
       if (poolIndex === -1) return;
-
       pool.splice(poolIndex, 1);
       finalizeDraw(num);
     }
 
-    function undoLastSelection() {
-      if (calledHistory.length === 0) return;
-
-      const undoneNum = calledHistory.pop();
-      pool.push(undoneNum);
-
-      const cell = document.getElementById(`cell-${undoneNum}`);
-      if (cell) {
-        cell.classList.remove('called', 'latest-called');
-      }
-
+    function undoLatestSelection(num) {
+      calledHistory.shift();
+      pool.push(num);
+      const cell = document.getElementById(`cell-${num}`);
+      if (cell) cell.classList.remove('called', 'latest-undoable');
       const historyContainer = document.getElementById('historyBalls');
-      if (historyContainer.firstElementChild) {
-        historyContainer.removeChild(historyContainer.firstElementChild);
-      }
-
+      if (historyContainer.firstElementChild) historyContainer.firstElementChild.remove();
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('pop-bounce');
+      currentEl.classList.remove('pop-reveal');
       if (calledHistory.length > 0) {
-        const previousNum = calledHistory[calledHistory.length - 1];
         currentEl.classList.remove('ready-state');
-        currentEl.innerText = previousNum;
-        triggerPopBounce(currentEl);
+        currentEl.innerText = calledHistory[0];
       } else {
         currentEl.classList.add('ready-state');
         currentEl.innerText = 'Ready';
       }
-
-      updateLatestCellHighlight();
-      updateCounter();
-      playUndoPop();
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      playUndoSound();
+      updateLatestUndoHighlight();
+      updateCounter();
+    }
+
+    function updateLatestUndoHighlight() {
+      document.querySelectorAll('.cell.latest-undoable').forEach(el => el.classList.remove('latest-undoable'));
+      if (calledHistory.length > 0) {
+        const latestCell = document.getElementById(`cell-${calledHistory[0]}`);
+        if (latestCell) latestCell.classList.add('latest-undoable');
+      }
     }
 
     function drawNumber() {
       if (currentMode !== 'generator' || isAnimating) return;
-
       if (pool.length === 0) {
         stopAuto();
         return alert('All numbers in this range have been called!');
       }
-
       const winIndex = Math.floor(Math.random() * pool.length);
       const winningNum = pool[winIndex];
-
       if (pool.length === 1) {
         pool.splice(winIndex, 1);
         finalizeDraw(winningNum);
         return;
       }
-
       isAnimating = true;
       document.getElementById('drawBtn').disabled = true;
-
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('ready-state', 'pop-bounce');
+      currentEl.classList.remove('ready-state', 'pop-reveal');
       currentEl.classList.add('rolling');
-
       const totalJumps = Math.min(22, Math.max(10, pool.length * 2));
       let jumpCount = 0;
       let lastHighlighted = null;
-
       function stepAnimation() {
         if (lastHighlighted !== null) {
           const prevCell = document.getElementById(`cell-${lastHighlighted}`);
           if (prevCell) prevCell.classList.remove('highlight');
         }
-
         if (jumpCount < totalJumps) {
           let candidate;
           do {
@@ -1031,12 +786,10 @@
             (candidate === lastHighlighted && pool.length > 1) ||
             (jumpCount === totalJumps - 1 && candidate === winningNum && pool.length > 2)
           );
-
           lastHighlighted = candidate;
           document.getElementById(`cell-${candidate}`).classList.add('highlight');
           currentEl.innerText = candidate;
           playTickSound();
-
           jumpCount++;
           const progress = jumpCount / totalJumps;
           const delay = Math.round(35 + Math.pow(progress, 3) * 385);
@@ -1049,28 +802,29 @@
           document.getElementById('drawBtn').disabled = false;
         }
       }
-
       stepAnimation();
     }
 
     function finalizeDraw(num) {
-      calledHistory.push(num);
-
+      calledHistory.unshift(num);
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('ready-state');
+      currentEl.classList.remove('ready-state', 'pop-reveal');
+      void currentEl.offsetWidth;
       currentEl.innerText = num;
-      triggerPopBounce(currentEl);
-      playRevealChime();
-
+      currentEl.classList.add('pop-reveal');
       const cell = document.getElementById(`cell-${num}`);
       cell.classList.remove('highlight');
       cell.classList.add('called');
-
-      updateLatestCellHighlight();
+      updateLatestUndoHighlight();
       addBallToHistory(num);
       updateCounter();
-
-      speakNumber(num);
+      playRevealChime();
+      if (voiceEnabled && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const speech = new SpeechSynthesisUtterance(num.toString());
+        speech.lang = 'en-US';
+        window.speechSynthesis.speak(speech);
+      }
     }
 
     function addBallToHistory(num) {
@@ -1123,6 +877,7 @@
       if (confirm('Reset the board and clear history?')) init();
     }
 
+    handleOrientationLayout();
     init();
   </script>
 </body>
