@@ -5,17 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Number Caller">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0f172a">
-  <title>Number Caller TV</title>
   <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Ccircle cx='256' cy='256' r='196' fill='%23f59e0b' stroke='%23fef9c3' stroke-width='10'/%3E%3Ccircle cx='256' cy='256' r='136' fill='%230f172a'/%3E%3Ctext x='256' y='298' text-anchor='middle' fill='%23fbbf24' font-family='sans-serif' font-weight='900' font-size='135'%3E75%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Cdefs%3E%3CradialGradient id='g' cx='32%25' cy='30%25' r='68%25'%3E%3Cstop offset='0%25' stop-color='%23fef08a'/%3E%3Cstop offset='65%25' stop-color='%23f59e0b'/%3E%3Cstop offset='100%25' stop-color='%23b45309'/%3E%3C/radialGradient%3E%3C/defs%3E%3Ccircle cx='256' cy='256' r='190' fill='url(%23g)'/%3E%3Ccircle cx='256' cy='256' r='134' fill='%230f172a'/%3E%3Ctext x='256' y='296' font-family='system-ui,sans-serif' font-size='124' font-weight='900' fill='%23fbbf24' text-anchor='middle'%3E75%3C/text%3E%3C/svg%3E">
+  <title>Number Generator & Display</title>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
       height: 100dvh;
-      width: 100%;
+      width: 100vw;
       margin: 0;
       padding: 0;
       overflow: hidden;
@@ -26,18 +25,24 @@
       font-variant-numeric: tabular-nums;
     }
 
-    body {
+    .app {
+      height: 100dvh;
+      width: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding: calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
       display: flex;
       flex-direction: column;
-      padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       gap: 8px;
+      overflow: hidden;
     }
 
+    /* Top Bar: Mode Tabs + TV Clean Toggle */
     .top-bar {
       display: flex;
       align-items: center;
       gap: 8px;
-      flex-shrink: 0;
+      flex: none;
     }
     .mode-tabs {
       display: flex;
@@ -53,7 +58,7 @@
       padding: 7px 8px;
       font-size: 0.85rem;
       font-weight: 800;
-      border-radius: 7px;
+      border-radius: 8px;
       background: transparent;
       color: #94a3b8;
       border: none;
@@ -65,59 +70,67 @@
       color: #fbbf24;
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
     }
-    #tvToggleBtn {
+    #tvBtn {
       background: #1e293b;
-      border: 1px solid #334155;
       color: #cbd5e1;
-      padding: 7px 10px;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 11px;
       font-size: 0.8rem;
       font-weight: 800;
-      border-radius: 10px;
       cursor: pointer;
       white-space: nowrap;
     }
-    body.tv-clean #tvToggleBtn {
-      background: #f59e0b;
+    body.tv-clean #tvBtn {
+      background: #fbbf24;
       color: #0f172a;
-      border-color: #f59e0b;
+      border-color: #fef08a;
     }
 
-    .main-layout {
+    /* Main Split Wrapper (Column in Portrait, Grid in Landscape) */
+    .main-split {
       flex: 1;
       min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      overflow: hidden;
     }
-    .stage-pane {
+
+    .stage-panel {
       display: flex;
       flex-direction: column;
       gap: 8px;
-      flex-shrink: 0;
+      flex: none;
+      min-height: 0;
     }
-    .board-pane {
+
+    .board-panel {
       flex: 1;
       min-height: 0;
       display: flex;
       flex-direction: column;
       gap: 8px;
+      overflow: hidden;
     }
 
-    .header {
+    /* Settings & Audio Bar */
+    .settings-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 6px;
-      flex-shrink: 0;
+      flex: none;
+      flex-wrap: nowrap;
     }
-    body.tv-clean .header {
+    body.tv-clean .settings-bar {
       display: none;
     }
     .range-box {
       display: flex;
       align-items: center;
       gap: 4px;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: #94a3b8;
       font-weight: 700;
     }
@@ -126,10 +139,10 @@
       background: #1e293b;
       color: white;
       border: 1px solid #334155;
-      padding: 6px 4px;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      width: 50px;
+      padding: 5px 2px;
+      border-radius: 7px;
+      font-size: 0.88rem;
+      width: 48px;
       text-align: center;
       font-weight: 800;
     }
@@ -137,186 +150,269 @@
       font-family: inherit;
       background: #f59e0b;
       color: #0f172a;
-      padding: 6px 10px;
-      font-size: 0.85rem;
-      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      border-radius: 7px;
       border: none;
       font-weight: 800;
       cursor: pointer;
     }
-    .header-right {
+    .audio-controls {
       display: flex;
-      align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
     .toggle-pill {
       font-family: inherit;
       background: #1e293b;
-      color: #cbd5e1;
+      color: #94a3b8;
       border: 1px solid #334155;
-      padding: 6px 8px;
+      padding: 5px 8px;
       font-size: 0.78rem;
-      border-radius: 8px;
+      border-radius: 7px;
       font-weight: 800;
       cursor: pointer;
+      transition: all 0.15s ease;
     }
-    .toggle-pill.muted {
-      color: #64748b;
-      border-color: #1e293b;
-      background: #0b1120;
-    }
-    #counter {
-      font-weight: 800;
-      color: #cbd5e1;
-      font-size: 0.85rem;
-      margin-left: 2px;
+    .toggle-pill.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #38bdf8;
     }
 
+    /* TV Spotlight Number Stage */
     .stage-card {
-      background: radial-gradient(circle at 50% 35%, #1e293b 0%, #0b1120 100%);
-      border: 2px solid #334155;
-      border-radius: 18px;
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #1e293b 0%, #0b1120 100%);
+      border: 1.5px solid #334155;
+      border-radius: 16px;
       padding: 6px 12px;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.5);
-      flex-shrink: 0;
+      min-height: 112px;
+      flex: none;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
     }
-    .stage-label {
-      font-size: 0.7rem;
+    #counter {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      font-size: 0.82rem;
       font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-      color: #64748b;
-      margin-bottom: -4px;
+      color: #94a3b8;
+      background: rgba(15, 23, 42, 0.75);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #334155;
     }
     #current {
-      font-size: clamp(4.8rem, 18vw, 7.2rem);
+      font-size: clamp(4.8rem, 18vw, 6.8rem);
       font-weight: 900;
-      line-height: 1;
+      line-height: 0.92;
       letter-spacing: -0.03em;
       color: #fbbf24;
-      text-shadow: 0 4px 24px rgba(251, 191, 36, 0.4);
-      min-height: 86px;
+      text-shadow: 0 4px 26px rgba(251, 191, 36, 0.42);
       display: flex;
       align-items: center;
       justify-content: center;
       transform-origin: center center;
       will-change: transform;
-      transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), color 0.12s ease;
     }
     #current.ready-state {
-      font-size: 3.2rem;
+      font-size: clamp(3.2rem, 11vw, 4.4rem);
       letter-spacing: normal;
-      color: #94a3b8;
-      text-shadow: none;
     }
     #current.rolling {
       color: #fef08a;
       transform: scale(0.92);
-      text-shadow: 0 0 18px rgba(254, 240, 138, 0.45);
+      text-shadow: 0 0 22px rgba(254, 240, 138, 0.55);
     }
     @keyframes drawBounce {
-      0% { transform: scale(0.75); }
-      45% { transform: scale(1.22); text-shadow: 0 0 36px rgba(253, 224, 71, 0.85), 0 6px 28px rgba(251, 191, 36, 0.6); }
-      72% { transform: scale(0.95); }
-      88% { transform: scale(1.04); }
-      100% { transform: scale(1); }
+      0% { transform: scale(0.75); color: #ffffff; text-shadow: 0 0 36px rgba(254, 240, 138, 0.95); }
+      42% { transform: scale(1.16); color: #fef08a; text-shadow: 0 0 30px rgba(251, 191, 36, 0.85); }
+      72% { transform: scale(0.96); }
+      100% { transform: scale(1); color: #fbbf24; text-shadow: 0 4px 26px rgba(251, 191, 36, 0.42); }
     }
-    #current.pop-reveal {
-      animation: drawBounce 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    #current.pop-bounce {
+      animation: drawBounce 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    /* Controls Bar & Merged Draw/Auto Button */
     .controls {
+      position: relative;
       display: flex;
-      gap: 6px;
+      gap: 8px;
       justify-content: center;
       align-items: stretch;
-      flex-shrink: 0;
+      flex: none;
     }
-    .controls button {
+    button {
       font-family: inherit;
-      font-size: 0.95rem;
-      padding: 10px 10px;
+      font-size: 1.05rem;
+      padding: 13px 14px;
       border: none;
-      border-radius: 10px;
+      border-radius: 12px;
       cursor: pointer;
       font-weight: 800;
+      touch-action: manipulation;
     }
     button:active { transform: scale(0.96); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    #drawBtn { background: #22c55e; color: #052e16; flex: 1.2; }
-    .auto-group {
+
+    #drawBtn {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      color: #052e16;
+      flex: 3.2;
+      min-height: 74px;
+      font-size: 1.48rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      box-shadow: 0 4px 16px rgba(34, 197, 94, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+    }
+    #drawBtn.auto-running {
+      background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
+      color: #422006;
+      box-shadow: 0 4px 16px rgba(234, 179, 8, 0.4);
+    }
+    #drawBtn .draw-sub {
+      font-size: 0.72rem;
+      font-weight: 800;
+      opacity: 0.85;
+      margin-top: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    /* Visual 1-second hold progress bar inside Draw button */
+    #holdProgress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 5px;
+      width: 0%;
+      background: rgba(255, 255, 255, 0.9);
+      pointer-events: none;
+    }
+
+    #resetBtn {
+      background: #ef4444;
+      color: white;
+      flex: 0.85;
+      font-size: 0.95rem;
+    }
+
+    /* Long-Press Auto Dropdown Popover */
+    .auto-popover {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      width: min(300px, 85%);
+      background: #1e293b;
+      border: 1.5px solid #fbbf24;
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+      z-index: 50;
+      text-align: left;
+    }
+    .auto-popover.open {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: popIn 0.16s ease-out;
+    }
+    .popover-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .popover-close {
+      background: transparent;
+      color: #94a3b8;
+      padding: 2px 6px;
+      font-size: 1rem;
+      border-radius: 6px;
+    }
+    .popover-row {
       display: flex;
       align-items: center;
-      background: #eab308;
-      border-radius: 10px;
-      padding: 3px 6px 3px 3px;
-      flex: 1.5;
       justify-content: space-between;
+      gap: 8px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #e2e8f0;
     }
-    #autoBtn { background: transparent; color: #422006; padding: 6px; flex: 1; text-align: center; font-size: 0.9rem; }
-    .auto-group input {
-      width: 40px;
-      padding: 5px 2px;
-      font-size: 0.88rem;
-      background: rgba(255, 255, 255, 0.92);
-      color: #0f172a;
-      border: none;
-      border-radius: 7px;
+    .popover-row input {
+      width: 64px;
+      padding: 6px;
+      font-size: 1rem;
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #ffffff;
     }
-    .auto-group span { color: #422006; font-weight: 800; font-size: 0.8rem; margin-left: 3px; }
-    #resetBtn { background: #ef4444; color: white; flex: 0.75; }
+    #popoverToggleAuto {
+      width: 100%;
+      padding: 10px;
+      font-size: 0.98rem;
+      border-radius: 10px;
+      background: #eab308;
+      color: #422006;
+    }
+    #popoverToggleAuto.stop-style {
+      background: #ef4444;
+      color: #ffffff;
+    }
 
+    /* Manual Mode Hint */
     .manual-hint {
       display: none;
-      flex: 2;
+      flex: 3.2;
       align-items: center;
       justify-content: center;
       background: #1e293b;
       border: 1px dashed #334155;
-      border-radius: 10px;
+      border-radius: 12px;
       color: #94a3b8;
       font-size: 0.82rem;
       font-weight: 700;
-      padding: 0 8px;
+      padding: 0 10px;
+      text-align: center;
+      min-height: 74px;
     }
-    body.manual-mode #drawBtn,
-    body.manual-mode .auto-group {
+    body.manual-mode #drawBtn {
       display: none;
     }
     body.manual-mode .manual-hint {
       display: flex;
     }
 
-    .board-wrapper {
+    /* Responsive Full-Height Number Grid */
+    .board {
       flex: 1;
       min-height: 0;
-      overflow-y: auto;
-      scrollbar-width: none;
-      border-radius: 12px;
-      background: #0b1120;
-      padding: 6px;
-      border: 1px solid #1e293b;
-    }
-    .board-wrapper::-webkit-scrollbar { display: none; }
-    .board {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
+      grid-auto-rows: 1fr;
       gap: 4px;
-      height: 100%;
-      align-content: start;
-    }
-    @media (min-width: 600px) {
-      .board { grid-template-columns: repeat(10, 1fr); gap: 6px; }
+      overflow: hidden;
     }
     .cell {
       background: #1e293b;
-      padding: 6px 0;
       border-radius: 6px;
-      font-size: clamp(0.85rem, 3.2vw, 1.15rem);
+      font-size: clamp(0.82rem, 2.8vw, 1.05rem);
       font-weight: 800;
       color: #64748b;
       display: flex;
@@ -336,50 +432,63 @@
     .cell.called {
       background: linear-gradient(145deg, #fbbf24, #d97706);
       color: #0f172a;
-      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.3);
+      box-shadow: 0 2px 5px rgba(245, 158, 11, 0.3);
       border: 1px solid transparent;
     }
     body.manual-mode .cell.latest-undoable {
       cursor: pointer;
-      border: 2px solid #fef9c3;
-      box-shadow: 0 0 10px rgba(254, 249, 195, 0.55);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(254, 240, 138, 0.8);
     }
     .cell.highlight {
       background: #fef9c3;
       color: #0f172a;
-      transform: scale(1.15);
+      transform: scale(1.1);
       box-shadow: 0 0 14px #fde047, 0 0 4px #ffffff;
       z-index: 2;
     }
 
+    /* Bottom History Bar */
     .history-panel {
+      flex: none;
       background: #1e293b;
       border: 1px solid #334155;
       border-radius: 12px;
-      padding: 6px 10px 8px;
-      flex-shrink: 0;
+      padding: 6px 10px;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
     }
     .history-title {
       font-size: 0.68rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.08em;
       color: #94a3b8;
-      margin-bottom: 5px;
-      text-align: left;
     }
     .history-balls {
       display: flex;
       gap: 8px;
       overflow-x: auto;
       overflow-y: hidden;
-      min-height: 42px;
-      align-items: center;
+      padding: 2px 0;
       scrollbar-width: none;
       -ms-overflow-style: none;
+      min-height: 44px;
+      align-items: center;
     }
-    .history-balls::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    .history-balls::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
     .ball {
       flex: 0 0 40px;
       height: 40px;
@@ -387,11 +496,11 @@
       background: radial-gradient(circle at 30% 30%, #ffffff 0%, #cbd5e1 65%, #64748b 100%);
       color: #0f172a;
       font-weight: 900;
-      font-size: 1.05rem;
+      font-size: 1rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 3px 5px rgba(0,0,0,0.4);
+      box-shadow: 0 3px 5px rgba(0, 0, 0, 0.4);
       animation: popIn 0.25s ease-out;
     }
     .ball:first-child {
@@ -404,138 +513,213 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
-    /* Landscape TV Split-Screen Layout (60% Left Stage + History / 40% Right Board) */
+    /* ============================================================
+       LANDSCAPE TV LAYOUT:
+       - Top: Stage (60% Left) + Board (40% Right)
+       - Bottom Row: Taller Draw Button (Left) + Full-Width History (Right)
+       ============================================================ */
     @media (orientation: landscape) {
-      body {
-        padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      .app {
+        padding: calc(6px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
         gap: 6px;
       }
       .top-bar {
         max-width: 100%;
       }
-      .main-layout {
-        flex-direction: row;
+      .tab-btn {
+        padding: 5px 10px;
+        font-size: 0.82rem;
+      }
+      #tvBtn {
+        padding: 6px 10px;
+      }
+
+      /* 2-Row Grid: Row 1 = Stage & Board; Row 2 = Bottom Action/History Dock */
+      .main-split {
+        display: grid;
+        grid-template-columns: 60% 1fr;
+        grid-template-rows: 1fr auto;
+        gap: 8px 12px;
         align-items: stretch;
-        gap: 12px;
       }
-      .stage-pane {
-        flex: 0 0 60%;
-        max-width: 60%;
+
+      .stage-panel {
+        grid-column: 1;
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
         justify-content: space-between;
-        min-height: 0;
+        gap: 6px;
       }
+
       .stage-card {
         flex: 1;
         min-height: 0;
-        padding: 8px 14px;
+        padding: 4px 10px;
       }
-      .stage-label {
-        font-size: 0.78rem;
-        margin-bottom: 0;
-      }
+
       #current {
-        font-size: clamp(7.5rem, 42dvh, 17rem);
+        font-size: clamp(6rem, 32dvh, 14.5rem);
         line-height: 0.88;
-        min-height: 0;
       }
       #current.ready-state {
         font-size: clamp(3.5rem, 16dvh, 6rem);
       }
-      .history-panel {
-        padding: 8px 12px 10px;
+
+      .board-panel {
+        grid-column: 2;
+        grid-row: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
       }
-      .history-title {
-        font-size: 0.78rem;
-        margin-bottom: 6px;
+
+      .board {
+        grid-template-columns: repeat(10, 1fr);
+        gap: 3px;
+      }
+      .cell {
+        font-size: clamp(0.75rem, 2.2dvh, 1rem);
+        border-radius: 5px;
+      }
+
+      /* Bottom Row spanning full width: Left controls + Right full-width History */
+      .bottom-dock {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        min-height: 88px;
+      }
+
+      .controls {
+        flex: 0 0 36%;
+        max-width: 440px;
+        min-width: 260px;
+      }
+
+      #drawBtn {
+        min-height: 86px;
+        font-size: 1.75rem;
+        padding: 12px 16px;
+        border-radius: 14px;
+      }
+      #drawBtn .draw-sub {
+        font-size: 0.76rem;
+      }
+      #resetBtn {
+        min-height: 86px;
+        font-size: 1rem;
+        border-radius: 14px;
+      }
+      .manual-hint {
+        min-height: 86px;
+        font-size: 0.88rem;
+      }
+
+      .history-panel {
+        flex: 1;
+        min-width: 0;
+        padding: 6px 12px;
+        border-radius: 14px;
       }
       .history-balls {
-        min-height: 56px;
+        min-height: 52px;
         gap: 10px;
       }
       .ball {
-        flex: 0 0 54px;
-        height: 54px;
-        font-size: 1.4rem;
+        flex: 0 0 50px;
+        height: 50px;
+        font-size: 1.25rem;
       }
-      .board-pane {
-        flex: 1;
-        min-width: 0;
-      }
-      .board {
-        grid-template-columns: repeat(10, 1fr);
-        grid-auto-rows: 1fr;
-        gap: 4px;
-      }
-      .cell {
-        padding: 2px 0;
-        font-size: clamp(0.8rem, 2.2dvh, 1.15rem);
+    }
+
+    /* Portrait mode wrapper behavior for bottom-dock */
+    @media (orientation: portrait) {
+      .bottom-dock {
+        display: contents;
       }
     }
   </style>
 </head>
 <body>
-
-  <div class="top-bar">
-    <div class="mode-tabs">
-      <button id="tabGenerator" class="tab-btn active" onclick="switchMode('generator')">Random Generator</button>
-      <button id="tabManual" class="tab-btn" onclick="switchMode('manual')">Number Display</button>
+  <div class="app">
+    <!-- Mode Switcher & TV Clean Toggle -->
+    <div class="top-bar">
+      <div class="mode-tabs">
+        <button id="tabGenerator" class="tab-btn active" onclick="switchMode('generator')">Random Generator</button>
+        <button id="tabManual" class="tab-btn" onclick="switchMode('manual')">Number Display</button>
+      </div>
+      <button id="tvBtn" onclick="toggleTvClean()" title="Hide settings for clean TV projection">TV Clean</button>
     </div>
-    <button id="tvToggleBtn" onclick="toggleTvClean()">TV Clean</button>
-  </div>
 
-  <div class="main-layout">
-    <div class="stage-pane" id="stagePane">
-      <div class="header">
-        <div class="range-box">
-          <input type="number" id="minInput" value="1" min="0" max="999">
-          <span>to</span>
-          <input type="number" id="maxInput" value="75" min="1" max="999">
-          <button id="setBtn" onclick="applyRange()">Set</button>
+    <div class="main-split">
+      <!-- Left / Top Stage Panel -->
+      <div class="stage-panel">
+        <!-- Compact Range & Independent Audio Toggles -->
+        <div class="settings-bar">
+          <div class="range-box">
+            <input type="number" id="minInput" value="1" min="0" max="999">
+            <span>to</span>
+            <input type="number" id="maxInput" value="75" min="1" max="999">
+            <button id="setBtn" onclick="applyRange()">Set</button>
+          </div>
+          <div class="audio-controls">
+            <button id="sfxBtn" class="toggle-pill active" onclick="toggleSfx()">SFX: On</button>
+            <button id="voiceBtn" class="toggle-pill" onclick="toggleVoice()">Voice: Off</button>
+          </div>
         </div>
-        <div class="header-right">
-          <button id="sfxBtn" class="toggle-pill" onclick="toggleSfx()">SFX: On</button>
-          <button id="voiceBtn" class="toggle-pill muted" onclick="toggleVoice()">Voice: Off</button>
+
+        <!-- Giant TV Spotlight Display -->
+        <div class="stage-card">
           <span id="counter">0 / 75</span>
+          <div id="current" class="ready-state">Ready</div>
         </div>
       </div>
 
-      <div class="stage-card">
-        <div class="stage-label">Current Number</div>
-        <div id="current" class="ready-state">Ready</div>
-      </div>
-
-      <div class="controls">
-        <button id="drawBtn" onclick="drawNumber()">Draw</button>
-        <div class="auto-group">
-          <button id="autoBtn" onclick="toggleAuto()">Auto: Off</button>
-          <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
-          <span>s</span>
-        </div>
-        <div class="manual-hint">Tap a number</div>
-        <button id="resetBtn" onclick="resetGame()">Reset</button>
-      </div>
-
-      <div class="history-panel" id="historyPanel">
-        <div class="history-title">History (Latest First)</div>
-        <div class="history-balls" id="historyBalls"></div>
-      </div>
-    </div>
-
-    <div class="board-pane" id="boardPane">
-      <div class="board-wrapper">
+      <!-- Right / Middle Board Panel -->
+      <div class="board-panel">
         <div class="board" id="board"></div>
+      </div>
+
+      <!-- Bottom Dock: Left Draw/Reset Controls + Full-Width History Row -->
+      <div class="bottom-dock">
+        <div class="controls">
+          <!-- Long-Press Auto Dropdown Menu -->
+          <div class="auto-popover" id="autoPopover">
+            <div class="popover-header">
+              <span>Auto Draw Settings</span>
+              <button class="popover-close" onclick="closeAutoPopover()">✕</button>
+            </div>
+            <div class="popover-row">
+              <label for="intervalInput">Interval (seconds)</label>
+              <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
+            </div>
+            <button id="popoverToggleAuto" onclick="toggleAutoFromPopover()">Start Auto Mode</button>
+          </div>
+
+          <button id="drawBtn">
+            <span id="drawBtnLabel">Draw</span>
+            <span class="draw-sub" id="drawBtnSub">Hold 1s for Auto</span>
+            <div id="holdProgress"></div>
+          </button>
+
+          <div class="manual-hint">Tap number to show • Tap latest again to undo</div>
+          <button id="resetBtn" onclick="resetGame()">Reset</button>
+        </div>
+
+        <div class="history-panel" id="historyPanel">
+          <div class="history-header">
+            <span class="history-title">History (Latest First)</span>
+          </div>
+          <div class="history-balls" id="historyBalls"></div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    // Register external Service Worker for Android Chrome WebAPK installation & offline caching
-    if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
-    }
-
     let pool = [];
     let calledHistory = [];
     let minNum = 1;
@@ -545,39 +729,26 @@
     let isAnimating = false;
     let animTimeout = null;
     let currentMode = 'generator';
+    let tvClean = false;
+
     let sfxEnabled = true;
     let voiceEnabled = false;
-    let tvClean = false;
     let audioCtx = null;
+    let activeUtterance = null;
+
+    // Long-press state (1 second hold)
+    const HOLD_DURATION_MS = 1000;
+    let pressTimer = null;
+    let longPressTriggered = false;
 
     if ('wakeLock' in navigator) {
       navigator.wakeLock.request('screen').catch(() => {});
     }
 
-    const landscapeQuery = window.matchMedia('(orientation: landscape)');
-    function handleOrientationLayout() {
-      const historyPanel = document.getElementById('historyPanel');
-      const stagePane = document.getElementById('stagePane');
-      const boardPane = document.getElementById('boardPane');
-      if (landscapeQuery.matches) {
-        stagePane.appendChild(historyPanel);
-      } else {
-        boardPane.appendChild(historyPanel);
-      }
-    }
-    landscapeQuery.addEventListener('change', handleOrientationLayout);
-    window.addEventListener('resize', handleOrientationLayout);
-
-    function toggleTvClean() {
-      tvClean = !tvClean;
-      document.body.classList.toggle('tv-clean', tvClean);
-      document.getElementById('tvToggleBtn').innerText = tvClean ? 'Show Bar' : 'TV Clean';
-    }
-
     function getAudioContext() {
       if (!audioCtx) {
-        const AudioContext = window.AudioContext || window.webkitAudioContext;
-        if (AudioContext) audioCtx = new AudioContext();
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
       }
       if (audioCtx && audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
@@ -587,97 +758,236 @@
 
     function toggleSfx() {
       sfxEnabled = !sfxEnabled;
-      const btn = document.getElementById('sfxBtn');
-      btn.innerText = sfxEnabled ? 'SFX: On' : 'SFX: Off';
-      btn.classList.toggle('muted', !sfxEnabled);
-      if (sfxEnabled) getAudioContext();
+      const sfxBtn = document.getElementById('sfxBtn');
+      sfxBtn.innerText = sfxEnabled ? 'SFX: On' : 'SFX: Off';
+      sfxBtn.classList.toggle('active', sfxEnabled);
+      if (sfxEnabled) playTickSound(660);
     }
 
     function toggleVoice() {
       voiceEnabled = !voiceEnabled;
-      const btn = document.getElementById('voiceBtn');
-      btn.innerText = voiceEnabled ? 'Voice: On' : 'Voice: Off';
-      btn.classList.toggle('muted', !voiceEnabled);
-      if (!voiceEnabled && 'speechSynthesis' in window) {
+      const voiceBtn = document.getElementById('voiceBtn');
+      voiceBtn.innerText = voiceEnabled ? 'Voice: On' : 'Voice: Off';
+      voiceBtn.classList.toggle('active', voiceEnabled);
+      if (!voiceEnabled) {
         window.speechSynthesis.cancel();
+      } else {
+        speakNumber('Voice on');
       }
     }
 
-    function playTickSound() {
+    function speakNumber(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text.toString());
+      utterance.lang = 'en-US';
+      utterance.rate = 0.95;
+      activeUtterance = utterance;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function playTickSound(freq = 520) {
       if (!sfxEnabled) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(520, now);
-      osc.frequency.exponentialRampToValueAtTime(220, now + 0.035);
-      gain.gain.setValueAtTime(0.08, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.04);
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      } catch (e) {}
     }
 
     function playRevealChime() {
       if (!sfxEnabled) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const notes = [587.33, 880];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        const startTime = now + idx * 0.075;
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, startTime);
-        gain.gain.setValueAtTime(0.001, startTime);
-        gain.gain.linearRampToValueAtTime(0.22, startTime + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0008, startTime + 0.42);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(startTime);
-        osc.stop(startTime + 0.45);
-      });
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [587.33, 880];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          const startTime = now + idx * 0.065;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(0.001, startTime);
+          gain.gain.linearRampToValueAtTime(0.16, startTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.34);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.35);
+        });
+      } catch (e) {}
     }
 
-    function playUndoSound() {
+    function playUndoPop() {
       if (!sfxEnabled) return;
-      const ctx = getAudioContext();
-      if (!ctx) return;
-      const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(440, now);
-      osc.frequency.exponentialRampToValueAtTime(260, now + 0.14);
-      gain.gain.setValueAtTime(0.14, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.15);
+      try {
+        const ctx = getAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(420, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.12);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } catch (e) {}
+    }
+
+    function triggerBounceAnimation() {
+      const currentEl = document.getElementById('current');
+      currentEl.classList.remove('pop-bounce');
+      void currentEl.offsetWidth;
+      currentEl.classList.add('pop-bounce');
+    }
+
+    function toggleTvClean() {
+      tvClean = !tvClean;
+      document.body.classList.toggle('tv-clean', tvClean);
     }
 
     function switchMode(mode) {
       if (currentMode === mode) return;
       currentMode = mode;
+
       stopAuto();
+      closeAutoPopover();
       clearTimeout(animTimeout);
       isAnimating = false;
       document.getElementById('drawBtn').disabled = false;
       document.getElementById('current').classList.remove('rolling');
-      document.getElementById('tabGenerator').classList.toggle('active', mode === 'generator');
-      document.getElementById('tabManual').classList.toggle('active', mode === 'manual');
-      document.body.classList.toggle('manual-mode', mode === 'manual');
-      updateLatestUndoHighlight();
+
+      document.getElementById('tabGenerator').classList.toggle('active', currentMode === 'generator');
+      document.getElementById('tabManual').classList.toggle('active', currentMode === 'manual');
+      document.body.classList.toggle('manual-mode', currentMode === 'manual');
+      updateUndoHighlight();
+    }
+
+    /* Long-Press (1s) & Click Handling for Draw Button */
+    function setupDrawButtonInteractions() {
+      const drawBtn = document.getElementById('drawBtn');
+      const holdProgress = document.getElementById('holdProgress');
+
+      const startHold = (e) => {
+        if (e.type === 'mousedown' && e.button !== 0) return;
+        longPressTriggered = false;
+        clearTimeout(pressTimer);
+
+        holdProgress.style.transition = 'none';
+        holdProgress.style.width = '0%';
+        void holdProgress.offsetWidth;
+        holdProgress.style.transition = `width ${HOLD_DURATION_MS}ms linear`;
+        holdProgress.style.width = '100%';
+
+        pressTimer = setTimeout(() => {
+          longPressTriggered = true;
+          resetHoldBar();
+          openAutoPopover();
+          if (navigator.vibrate) navigator.vibrate(35);
+        }, HOLD_DURATION_MS);
+      };
+
+      const resetHoldBar = () => {
+        holdProgress.style.transition = 'none';
+        holdProgress.style.width = '0%';
+      };
+
+      const cancelHold = () => {
+        clearTimeout(pressTimer);
+        resetHoldBar();
+      };
+
+      const endHold = (e) => {
+        clearTimeout(pressTimer);
+        resetHoldBar();
+        if (longPressTriggered) {
+          e.preventDefault();
+          return;
+        }
+        if (e.type === 'touchend') e.preventDefault();
+        handleDrawButtonTap();
+      };
+
+      drawBtn.addEventListener('touchstart', startHold, { passive: true });
+      drawBtn.addEventListener('touchend', endHold);
+      drawBtn.addEventListener('touchcancel', cancelHold);
+      drawBtn.addEventListener('mousedown', startHold);
+      drawBtn.addEventListener('mouseup', endHold);
+      drawBtn.addEventListener('mouseleave', cancelHold);
+      drawBtn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        cancelHold();
+        openAutoPopover();
+      });
+
+      document.addEventListener('pointerdown', (e) => {
+        const popover = document.getElementById('autoPopover');
+        if (popover.classList.contains('open') && !popover.contains(e.target) && !drawBtn.contains(e.target)) {
+          closeAutoPopover();
+        }
+      });
+    }
+
+    function handleDrawButtonTap() {
+      if (document.getElementById('autoPopover').classList.contains('open')) {
+        closeAutoPopover();
+        return;
+      }
+      if (autoInterval) {
+        stopAuto();
+      } else {
+        drawNumber();
+      }
+    }
+
+    function openAutoPopover() {
+      updatePopoverUI();
+      document.getElementById('autoPopover').classList.add('open');
+    }
+
+    function closeAutoPopover() {
+      document.getElementById('autoPopover').classList.remove('open');
+    }
+
+    function updatePopoverUI() {
+      const btn = document.getElementById('popoverToggleAuto');
+      if (autoInterval) {
+        btn.innerText = 'Stop Auto Mode';
+        btn.classList.add('stop-style');
+      } else {
+        btn.innerText = 'Start Auto Mode';
+        btn.classList.remove('stop-style');
+      }
+    }
+
+    function toggleAutoFromPopover() {
+      if (autoInterval) {
+        stopAuto();
+      } else {
+        startAuto();
+      }
+      closeAutoPopover();
     }
 
     function applyRange() {
       const minVal = parseInt(document.getElementById('minInput').value);
       const maxVal = parseInt(document.getElementById('maxInput').value);
+
       if (isNaN(minVal) || isNaN(maxVal) || minVal >= maxVal) {
         return alert('Please enter a valid range where the first number is smaller than the second.');
       }
@@ -691,33 +1001,55 @@
 
     function init() {
       stopAuto();
+      closeAutoPopover();
       clearTimeout(animTimeout);
       isAnimating = false;
       document.getElementById('drawBtn').disabled = false;
+
       totalNumbers = (maxNum - minNum) + 1;
-      pool = Array.from({length: totalNumbers}, (_, i) => minNum + i);
       calledHistory = [];
+      pool = Array.from({ length: totalNumbers }, (_, i) => minNum + i);
+
       const board = document.getElementById('board');
       board.innerHTML = '';
       for (let i = minNum; i <= maxNum; i++) {
         board.innerHTML += `<div class="cell" id="cell-${i}" onclick="handleCellClick(${i})">${i}</div>`;
       }
+
       document.getElementById('historyBalls').innerHTML = '';
+
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('rolling', 'pop-reveal');
+      currentEl.classList.remove('rolling', 'pop-bounce');
       currentEl.classList.add('ready-state');
       currentEl.innerText = 'Ready';
+
       updateCounter();
+      updateUndoHighlight();
+    }
+
+    function updateUndoHighlight() {
+      document.querySelectorAll('.cell.latest-undoable').forEach(el => {
+        el.classList.remove('latest-undoable');
+      });
+      if (currentMode === 'manual' && calledHistory.length > 0) {
+        const latestNum = calledHistory[0];
+        const latestCell = document.getElementById(`cell-${latestNum}`);
+        if (latestCell) latestCell.classList.add('latest-undoable');
+      }
     }
 
     function handleCellClick(num) {
       if (currentMode !== 'manual') return;
+
       if (calledHistory.length > 0 && calledHistory[0] === num) {
         undoLatestSelection(num);
         return;
       }
+
       const poolIndex = pool.indexOf(num);
       if (poolIndex === -1) return;
+
+      getAudioContext();
       pool.splice(poolIndex, 1);
       finalizeDraw(num);
     }
@@ -725,12 +1057,16 @@
     function undoLatestSelection(num) {
       calledHistory.shift();
       pool.push(num);
+      pool.sort((a, b) => a - b);
+
       const cell = document.getElementById(`cell-${num}`);
       if (cell) cell.classList.remove('called', 'latest-undoable');
-      const historyContainer = document.getElementById('historyBalls');
-      if (historyContainer.firstElementChild) historyContainer.firstElementChild.remove();
+
+      const latestBall = document.getElementById(`history-ball-${num}`);
+      if (latestBall) latestBall.remove();
+
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('pop-reveal');
+      currentEl.classList.remove('pop-bounce');
       if (calledHistory.length > 0) {
         currentEl.classList.remove('ready-state');
         currentEl.innerText = calledHistory[0];
@@ -738,46 +1074,49 @@
         currentEl.classList.add('ready-state');
         currentEl.innerText = 'Ready';
       }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      playUndoSound();
-      updateLatestUndoHighlight();
-      updateCounter();
-    }
 
-    function updateLatestUndoHighlight() {
-      document.querySelectorAll('.cell.latest-undoable').forEach(el => el.classList.remove('latest-undoable'));
-      if (calledHistory.length > 0) {
-        const latestCell = document.getElementById(`cell-${calledHistory[0]}`);
-        if (latestCell) latestCell.classList.add('latest-undoable');
-      }
+      playUndoPop();
+      window.speechSynthesis.cancel();
+      updateCounter();
+      updateUndoHighlight();
     }
 
     function drawNumber() {
       if (currentMode !== 'generator' || isAnimating) return;
+
       if (pool.length === 0) {
         stopAuto();
         return alert('All numbers in this range have been called!');
       }
+
+      getAudioContext();
+
       const winIndex = Math.floor(Math.random() * pool.length);
       const winningNum = pool[winIndex];
+
       if (pool.length === 1) {
         pool.splice(winIndex, 1);
         finalizeDraw(winningNum);
         return;
       }
+
       isAnimating = true;
       document.getElementById('drawBtn').disabled = true;
+
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('ready-state', 'pop-reveal');
+      currentEl.classList.remove('ready-state', 'pop-bounce');
       currentEl.classList.add('rolling');
+
       const totalJumps = Math.min(22, Math.max(10, pool.length * 2));
       let jumpCount = 0;
       let lastHighlighted = null;
+
       function stepAnimation() {
         if (lastHighlighted !== null) {
           const prevCell = document.getElementById(`cell-${lastHighlighted}`);
           if (prevCell) prevCell.classList.remove('highlight');
         }
+
         if (jumpCount < totalJumps) {
           let candidate;
           do {
@@ -786,12 +1125,15 @@
             (candidate === lastHighlighted && pool.length > 1) ||
             (jumpCount === totalJumps - 1 && candidate === winningNum && pool.length > 2)
           );
+
           lastHighlighted = candidate;
           document.getElementById(`cell-${candidate}`).classList.add('highlight');
           currentEl.innerText = candidate;
-          playTickSound();
-          jumpCount++;
+
           const progress = jumpCount / totalJumps;
+          playTickSound(440 + progress * 240);
+
+          jumpCount++;
           const delay = Math.round(35 + Math.pow(progress, 3) * 385);
           animTimeout = setTimeout(stepAnimation, delay);
         } else {
@@ -802,70 +1144,88 @@
           document.getElementById('drawBtn').disabled = false;
         }
       }
+
       stepAnimation();
     }
 
     function finalizeDraw(num) {
       calledHistory.unshift(num);
+
       const currentEl = document.getElementById('current');
-      currentEl.classList.remove('ready-state', 'pop-reveal');
-      void currentEl.offsetWidth;
+      currentEl.classList.remove('ready-state');
       currentEl.innerText = num;
-      currentEl.classList.add('pop-reveal');
+
+      triggerBounceAnimation();
+      playRevealChime();
+
       const cell = document.getElementById(`cell-${num}`);
       cell.classList.remove('highlight');
       cell.classList.add('called');
-      updateLatestUndoHighlight();
+
       addBallToHistory(num);
       updateCounter();
-      playRevealChime();
-      if (voiceEnabled && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const speech = new SpeechSynthesisUtterance(num.toString());
-        speech.lang = 'en-US';
-        window.speechSynthesis.speak(speech);
-      }
+      updateUndoHighlight();
+
+      speakNumber(num);
     }
 
     function addBallToHistory(num) {
       const historyContainer = document.getElementById('historyBalls');
       const ball = document.createElement('div');
       ball.className = 'ball';
+      ball.id = `history-ball-${num}`;
       ball.innerText = num;
       historyContainer.prepend(ball);
       historyContainer.scrollLeft = 0;
     }
 
-    function getIntervalMs() {
+    function getIntervalSec() {
       let sec = parseFloat(document.getElementById('intervalInput').value);
       if (isNaN(sec) || sec < 3) {
         sec = 3;
         document.getElementById('intervalInput').value = 3;
       }
-      return sec * 1000;
+      return sec;
     }
 
-    function toggleAuto() {
+    function updateDrawButtonUI() {
+      const btn = document.getElementById('drawBtn');
+      const label = document.getElementById('drawBtnLabel');
+      const sub = document.getElementById('drawBtnSub');
+
       if (autoInterval) {
-        stopAuto();
+        btn.classList.add('auto-running');
+        label.innerText = `Auto: On (${getIntervalSec()}s)`;
+        sub.innerText = 'Tap to Stop • Hold 1s for Settings';
       } else {
-        drawNumber();
-        autoInterval = setInterval(drawNumber, getIntervalMs());
-        document.getElementById('autoBtn').innerText = 'Auto: On';
+        btn.classList.remove('auto-running');
+        label.innerText = 'Draw';
+        sub.innerText = 'Hold 1s for Auto';
       }
     }
 
+    function startAuto() {
+      if (autoInterval) return;
+      drawNumber();
+      autoInterval = setInterval(drawNumber, getIntervalSec() * 1000);
+      updateDrawButtonUI();
+      updatePopoverUI();
+    }
+
     function updateAutoSpeed() {
+      const sec = getIntervalSec();
       if (autoInterval) {
         clearInterval(autoInterval);
-        autoInterval = setInterval(drawNumber, getIntervalMs());
+        autoInterval = setInterval(drawNumber, sec * 1000);
+        updateDrawButtonUI();
       }
     }
 
     function stopAuto() {
       clearInterval(autoInterval);
       autoInterval = null;
-      document.getElementById('autoBtn').innerText = 'Auto: Off';
+      updateDrawButtonUI();
+      updatePopoverUI();
     }
 
     function updateCounter() {
@@ -877,7 +1237,13 @@
       if (confirm('Reset the board and clear history?')) init();
     }
 
-    handleOrientationLayout();
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    setupDrawButtonInteractions();
     init();
   </script>
 </body>
