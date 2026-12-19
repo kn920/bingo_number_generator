@@ -22,6 +22,8 @@
       color: #f8fafc;
       font-family: "Avenir Next", "Montserrat", "Trebuchet MS", -apple-system, BlinkMacSystemFont, sans-serif;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       font-variant-numeric: tabular-nums;
     }
 
@@ -145,6 +147,8 @@
       width: 48px;
       text-align: center;
       font-weight: 800;
+      user-select: text;
+      -webkit-user-select: text;
     }
     #setBtn {
       font-family: inherit;
@@ -276,6 +280,8 @@
       align-items: center;
       justify-content: center;
       line-height: 1.1;
+      touch-action: none;
+      -webkit-touch-callout: none;
     }
     #drawBtn.auto-running {
       background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
@@ -289,6 +295,10 @@
       margin-top: 3px;
       text-transform: uppercase;
       letter-spacing: 0.04em;
+      pointer-events: none;
+    }
+    #drawBtnLabel {
+      pointer-events: none;
     }
     /* Visual 1-second hold progress bar inside Draw button */
     #holdProgress {
@@ -342,8 +352,8 @@
     .popover-close {
       background: transparent;
       color: #94a3b8;
-      padding: 2px 6px;
-      font-size: 1rem;
+      padding: 4px 8px;
+      font-size: 1.1rem;
       border-radius: 6px;
     }
     .popover-row {
@@ -690,23 +700,23 @@
           <div class="auto-popover" id="autoPopover">
             <div class="popover-header">
               <span>Auto Draw Settings</span>
-              <button class="popover-close" onclick="closeAutoPopover()">✕</button>
+              <button type="button" class="popover-close" onclick="closeAutoPopover()">✕</button>
             </div>
             <div class="popover-row">
               <label for="intervalInput">Interval (seconds)</label>
               <input type="number" id="intervalInput" value="4" min="3" max="60" onchange="updateAutoSpeed()">
             </div>
-            <button id="popoverToggleAuto" onclick="toggleAutoFromPopover()">Start Auto Mode</button>
+            <button type="button" id="popoverToggleAuto" onclick="toggleAutoFromPopover()">Start Auto Mode</button>
           </div>
 
-          <button id="drawBtn">
+          <button type="button" id="drawBtn">
             <span id="drawBtnLabel">Draw</span>
             <span class="draw-sub" id="drawBtnSub">Hold 1s for Auto</span>
             <div id="holdProgress"></div>
           </button>
 
           <div class="manual-hint">Tap number to show • Tap latest again to undo</div>
-          <button id="resetBtn" onclick="resetGame()">Reset</button>
+          <button type="button" id="resetBtn" onclick="resetGame()">Reset</button>
         </div>
 
         <div class="history-panel" id="historyPanel">
@@ -740,6 +750,7 @@
     const HOLD_DURATION_MS = 1000;
     let pressTimer = null;
     let longPressTriggered = false;
+    let openedAtTimestamp = 0;
 
     if ('wakeLock' in navigator) {
       navigator.wakeLock.request('screen').catch(() => {});
@@ -878,15 +889,43 @@
       updateUndoHighlight();
     }
 
-    /* Long-Press (1s) & Click Handling for Draw Button */
+    /* Unified Pointer Events for Reliable 1s Long-Press in Installed PWAs */
     function setupDrawButtonInteractions() {
       const drawBtn = document.getElementById('drawBtn');
       const holdProgress = document.getElementById('holdProgress');
+      const popover = document.getElementById('autoPopover');
+      let activePointerId = null;
 
-      const startHold = (e) => {
-        if (e.type === 'mousedown' && e.button !== 0) return;
+      const resetHoldBar = () => {
+        holdProgress.style.transition = 'none';
+        holdProgress.style.width = '0%';
+      };
+
+      const cancelHold = () => {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        activePointerId = null;
+        resetHoldBar();
+      };
+
+      drawBtn.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (drawBtn.disabled) return;
+
+        // If popover is already open, close it on tap and ignore hold
+        if (popover.classList.contains('open')) {
+          closeAutoPopover();
+          longPressTriggered = true;
+          return;
+        }
+
+        activePointerId = e.pointerId;
         longPressTriggered = false;
         clearTimeout(pressTimer);
+
+        try {
+          drawBtn.setPointerCapture(e.pointerId);
+        } catch (err) {}
 
         holdProgress.style.transition = 'none';
         holdProgress.style.width = '0%';
@@ -896,58 +935,51 @@
 
         pressTimer = setTimeout(() => {
           longPressTriggered = true;
+          pressTimer = null;
           resetHoldBar();
           openAutoPopover();
           if (navigator.vibrate) navigator.vibrate(35);
         }, HOLD_DURATION_MS);
-      };
+      });
 
-      const resetHoldBar = () => {
-        holdProgress.style.transition = 'none';
-        holdProgress.style.width = '0%';
-      };
+      drawBtn.addEventListener('pointerup', (e) => {
+        if (activePointerId !== null && e.pointerId !== activePointerId) return;
+        const wasLongPress = longPressTriggered;
+        cancelHold();
 
-      const cancelHold = () => {
-        clearTimeout(pressTimer);
-        resetHoldBar();
-      };
-
-      const endHold = (e) => {
-        clearTimeout(pressTimer);
-        resetHoldBar();
-        if (longPressTriggered) {
+        if (wasLongPress) {
           e.preventDefault();
           return;
         }
-        if (e.type === 'touchend') e.preventDefault();
         handleDrawButtonTap();
-      };
-
-      drawBtn.addEventListener('touchstart', startHold, { passive: true });
-      drawBtn.addEventListener('touchend', endHold);
-      drawBtn.addEventListener('touchcancel', cancelHold);
-      drawBtn.addEventListener('mousedown', startHold);
-      drawBtn.addEventListener('mouseup', endHold);
-      drawBtn.addEventListener('mouseleave', cancelHold);
-      drawBtn.addEventListener('contextmenu', (e) => {
-        e.preventDefault();
-        cancelHold();
-        openAutoPopover();
       });
 
+      drawBtn.addEventListener('pointercancel', (e) => {
+        // Ignore pointercancel if long-press already fired (OS contextmenu gesture)
+        if (longPressTriggered) {
+          resetHoldBar();
+          return;
+        }
+        cancelHold();
+      });
+
+      // Block Android/iOS native context menu on long press so it doesn't dismiss popover
+      drawBtn.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      });
+
+      // Outside tap dismissal with a short grace window so finger lift never closes it
       document.addEventListener('pointerdown', (e) => {
-        const popover = document.getElementById('autoPopover');
-        if (popover.classList.contains('open') && !popover.contains(e.target) && !drawBtn.contains(e.target)) {
+        if (!popover.classList.contains('open')) return;
+        if (Date.now() - openedAtTimestamp < 350) return;
+        if (!popover.contains(e.target) && !drawBtn.contains(e.target)) {
           closeAutoPopover();
         }
       });
     }
 
     function handleDrawButtonTap() {
-      if (document.getElementById('autoPopover').classList.contains('open')) {
-        closeAutoPopover();
-        return;
-      }
       if (autoInterval) {
         stopAuto();
       } else {
@@ -956,6 +988,7 @@
     }
 
     function openAutoPopover() {
+      openedAtTimestamp = Date.now();
       updatePopoverUI();
       document.getElementById('autoPopover').classList.add('open');
     }
