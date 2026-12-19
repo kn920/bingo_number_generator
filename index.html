@@ -264,6 +264,7 @@
     button:active { transform: scale(0.96); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
 
+    /* Div-based interactive button avoids Android Chrome long-press <button> context-menu quirks */
     #drawBtn {
       position: relative;
       overflow: hidden;
@@ -271,6 +272,7 @@
       color: #052e16;
       flex: 3.2;
       min-height: 74px;
+      border-radius: 12px;
       font-size: 1.48rem;
       font-weight: 900;
       letter-spacing: 0.02em;
@@ -280,8 +282,19 @@
       align-items: center;
       justify-content: center;
       line-height: 1.1;
+      cursor: pointer;
       touch-action: none;
       -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    #drawBtn:active:not(.is-disabled) {
+      transform: scale(0.97);
+    }
+    #drawBtn.is-disabled {
+      opacity: 0.5;
+      pointer-events: none;
     }
     #drawBtn.auto-running {
       background: linear-gradient(180deg, #facc15 0%, #eab308 100%);
@@ -307,7 +320,7 @@
       left: 0;
       height: 5px;
       width: 0%;
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       pointer-events: none;
     }
 
@@ -318,65 +331,77 @@
       font-size: 0.95rem;
     }
 
+    /* Fullscreen Transparent Backdrop when Auto Popover is Open */
+    .popover-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.45);
+      z-index: 90;
+    }
+    .popover-backdrop.open {
+      display: block;
+    }
+
     /* Long-Press Auto Dropdown Popover */
     .auto-popover {
       display: none;
       position: absolute;
-      bottom: calc(100% + 8px);
+      bottom: calc(100% + 10px);
       left: 0;
-      width: min(300px, 85%);
+      width: min(310px, 90vw);
       background: #1e293b;
-      border: 1.5px solid #fbbf24;
+      border: 2px solid #fbbf24;
       border-radius: 14px;
-      padding: 12px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
-      z-index: 50;
+      padding: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
+      z-index: 100;
       text-align: left;
     }
     .auto-popover.open {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 12px;
       animation: popIn 0.16s ease-out;
     }
     .popover-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 0.82rem;
+      font-size: 0.85rem;
       font-weight: 800;
       color: #fbbf24;
       text-transform: uppercase;
       letter-spacing: 0.05em;
     }
     .popover-close {
-      background: transparent;
-      color: #94a3b8;
-      padding: 4px 8px;
-      font-size: 1.1rem;
-      border-radius: 6px;
+      background: #334155;
+      color: #f8fafc;
+      padding: 4px 10px;
+      font-size: 0.95rem;
+      border-radius: 8px;
     }
     .popover-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 700;
       color: #e2e8f0;
     }
     .popover-row input {
-      width: 64px;
-      padding: 6px;
-      font-size: 1rem;
+      width: 72px;
+      padding: 7px;
+      font-size: 1.05rem;
       background: #0f172a;
       border: 1px solid #475569;
       color: #ffffff;
     }
     #popoverToggleAuto {
       width: 100%;
-      padding: 10px;
-      font-size: 0.98rem;
+      padding: 12px;
+      font-size: 1rem;
       border-radius: 10px;
       background: #eab308;
       color: #422006;
@@ -544,7 +569,6 @@
         padding: 6px 10px;
       }
 
-      /* 2-Row Grid: Row 1 = Stage & Board; Row 2 = Bottom Action/History Dock */
       .main-split {
         display: grid;
         grid-template-columns: 60% 1fr;
@@ -593,7 +617,6 @@
         border-radius: 5px;
       }
 
-      /* Bottom Row spanning full width: Left controls + Right full-width History */
       .bottom-dock {
         grid-column: 1 / -1;
         grid-row: 2;
@@ -645,7 +668,6 @@
       }
     }
 
-    /* Portrait mode wrapper behavior for bottom-dock */
     @media (orientation: portrait) {
       .bottom-dock {
         display: contents;
@@ -654,6 +676,8 @@
   </style>
 </head>
 <body>
+  <div class="popover-backdrop" id="popoverBackdrop"></div>
+
   <div class="app">
     <!-- Mode Switcher & TV Clean Toggle -->
     <div class="top-bar">
@@ -709,11 +733,11 @@
             <button type="button" id="popoverToggleAuto" onclick="toggleAutoFromPopover()">Start Auto Mode</button>
           </div>
 
-          <button type="button" id="drawBtn">
+          <div role="button" tabindex="0" id="drawBtn">
             <span id="drawBtnLabel">Draw</span>
             <span class="draw-sub" id="drawBtnSub">Hold 1s for Auto</span>
             <div id="holdProgress"></div>
-          </button>
+          </div>
 
           <div class="manual-hint">Tap number to show • Tap latest again to undo</div>
           <button type="button" id="resetBtn" onclick="resetGame()">Reset</button>
@@ -750,10 +774,20 @@
     const HOLD_DURATION_MS = 1000;
     let pressTimer = null;
     let longPressTriggered = false;
-    let openedAtTimestamp = 0;
+    let menuOpenedAt = 0;
 
     if ('wakeLock' in navigator) {
       navigator.wakeLock.request('screen').catch(() => {});
+    }
+
+    function setDrawButtonDisabled(disabled) {
+      const btn = document.getElementById('drawBtn');
+      btn.classList.toggle('is-disabled', disabled);
+      btn.setAttribute('aria-disabled', disabled ? 'true' : 'false');
+    }
+
+    function isDrawButtonDisabled() {
+      return document.getElementById('drawBtn').classList.contains('is-disabled');
     }
 
     function getAudioContext() {
@@ -880,7 +914,7 @@
       closeAutoPopover();
       clearTimeout(animTimeout);
       isAnimating = false;
-      document.getElementById('drawBtn').disabled = false;
+      setDrawButtonDisabled(false);
       document.getElementById('current').classList.remove('rolling');
 
       document.getElementById('tabGenerator').classList.toggle('active', currentMode === 'generator');
@@ -889,46 +923,26 @@
       updateUndoHighlight();
     }
 
-    /* Unified Pointer Events for Reliable 1s Long-Press in Installed PWAs */
+    /* Rock-Solid Mobile Touch + Mouse Long-Press (1s) for Web & Installed PWA */
     function setupDrawButtonInteractions() {
       const drawBtn = document.getElementById('drawBtn');
       const holdProgress = document.getElementById('holdProgress');
       const popover = document.getElementById('autoPopover');
-      let activePointerId = null;
+      const backdrop = document.getElementById('popoverBackdrop');
+      let touchActive = false;
 
       const resetHoldBar = () => {
         holdProgress.style.transition = 'none';
         holdProgress.style.width = '0%';
       };
 
-      const cancelHold = () => {
-        clearTimeout(pressTimer);
-        pressTimer = null;
-        activePointerId = null;
-        resetHoldBar();
-      };
+      const startHold = () => {
+        if (isDrawButtonDisabled()) return;
 
-      drawBtn.addEventListener('pointerdown', (e) => {
-        if (e.pointerType === 'mouse' && e.button !== 0) return;
-        if (drawBtn.disabled) return;
-
-        // If popover is already open, close it on tap and ignore hold
-        if (popover.classList.contains('open')) {
-          closeAutoPopover();
-          longPressTriggered = true;
-          return;
-        }
-
-        activePointerId = e.pointerId;
         longPressTriggered = false;
         clearTimeout(pressTimer);
 
-        try {
-          drawBtn.setPointerCapture(e.pointerId);
-        } catch (err) {}
-
-        holdProgress.style.transition = 'none';
-        holdProgress.style.width = '0%';
+        resetHoldBar();
         void holdProgress.offsetWidth;
         holdProgress.style.transition = `width ${HOLD_DURATION_MS}ms linear`;
         holdProgress.style.width = '100%';
@@ -940,43 +954,73 @@
           openAutoPopover();
           if (navigator.vibrate) navigator.vibrate(35);
         }, HOLD_DURATION_MS);
-      });
+      };
 
-      drawBtn.addEventListener('pointerup', (e) => {
-        if (activePointerId !== null && e.pointerId !== activePointerId) return;
-        const wasLongPress = longPressTriggered;
+      const cancelHold = () => {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        resetHoldBar();
+      };
+
+      // 1. Mobile Touch Events
+      drawBtn.addEventListener('touchstart', (e) => {
+        touchActive = true;
+        // Prevent browser long-press text selection / context menu / synthetic mouse events
+        if (e.cancelable) e.preventDefault();
+        startHold();
+      }, { passive: false });
+
+      drawBtn.addEventListener('touchend', (e) => {
+        if (e.cancelable) e.preventDefault();
+        const fired = longPressTriggered;
         cancelHold();
-
-        if (wasLongPress) {
-          e.preventDefault();
-          return;
+        if (!fired) {
+          handleDrawButtonTap();
         }
-        handleDrawButtonTap();
-      });
+        setTimeout(() => { touchActive = false; }, 400);
+      }, { passive: false });
 
-      drawBtn.addEventListener('pointercancel', (e) => {
-        // Ignore pointercancel if long-press already fired (OS contextmenu gesture)
-        if (longPressTriggered) {
-          resetHoldBar();
-          return;
-        }
+      drawBtn.addEventListener('touchcancel', () => {
         cancelHold();
+        setTimeout(() => { touchActive = false; }, 400);
       });
 
-      // Block Android/iOS native context menu on long press so it doesn't dismiss popover
+      // 2. Desktop Mouse Events (ignored if triggered via touch)
+      drawBtn.addEventListener('mousedown', (e) => {
+        if (touchActive || e.button !== 0) return;
+        startHold();
+      });
+
+      drawBtn.addEventListener('mouseup', (e) => {
+        if (touchActive || e.button !== 0) return;
+        const fired = longPressTriggered;
+        cancelHold();
+        if (!fired) {
+          handleDrawButtonTap();
+        }
+      });
+
+      drawBtn.addEventListener('mouseleave', () => {
+        if (!touchActive) cancelHold();
+      });
+
+      // Block OS long-press context menu completely on the Draw button
       drawBtn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         e.stopPropagation();
+        return false;
       });
 
-      // Outside tap dismissal with a short grace window so finger lift never closes it
-      document.addEventListener('pointerdown', (e) => {
+      // 3. Dedicated Backdrop Dismissal (only closes when user explicitly taps outside)
+      const dismissBackdrop = (e) => {
         if (!popover.classList.contains('open')) return;
-        if (Date.now() - openedAtTimestamp < 350) return;
-        if (!popover.contains(e.target) && !drawBtn.contains(e.target)) {
-          closeAutoPopover();
-        }
-      });
+        if (Date.now() - menuOpenedAt < 400) return;
+        if (e.cancelable) e.preventDefault();
+        closeAutoPopover();
+      };
+
+      backdrop.addEventListener('touchstart', dismissBackdrop, { passive: false });
+      backdrop.addEventListener('mousedown', dismissBackdrop);
     }
 
     function handleDrawButtonTap() {
@@ -988,12 +1032,14 @@
     }
 
     function openAutoPopover() {
-      openedAtTimestamp = Date.now();
+      menuOpenedAt = Date.now();
       updatePopoverUI();
+      document.getElementById('popoverBackdrop').classList.add('open');
       document.getElementById('autoPopover').classList.add('open');
     }
 
     function closeAutoPopover() {
+      document.getElementById('popoverBackdrop').classList.remove('open');
       document.getElementById('autoPopover').classList.remove('open');
     }
 
@@ -1037,7 +1083,7 @@
       closeAutoPopover();
       clearTimeout(animTimeout);
       isAnimating = false;
-      document.getElementById('drawBtn').disabled = false;
+      setDrawButtonDisabled(false);
 
       totalNumbers = (maxNum - minNum) + 1;
       calledHistory = [];
@@ -1134,7 +1180,7 @@
       }
 
       isAnimating = true;
-      document.getElementById('drawBtn').disabled = true;
+      setDrawButtonDisabled(true);
 
       const currentEl = document.getElementById('current');
       currentEl.classList.remove('ready-state', 'pop-bounce');
@@ -1174,7 +1220,7 @@
           currentEl.classList.remove('rolling');
           finalizeDraw(winningNum);
           isAnimating = false;
-          document.getElementById('drawBtn').disabled = false;
+          setDrawButtonDisabled(false);
         }
       }
 

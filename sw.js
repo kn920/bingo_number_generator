@@ -1,4 +1,4 @@
-const CACHE_NAME = 'number-caller-tv-v5';
+const CACHE_NAME = 'number-caller-tv-v6';
 const ASSETS = [
   './',
   './index.html',
